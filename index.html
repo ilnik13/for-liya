@@ -11,140 +11,157 @@
     box-sizing: border-box;
   }
   body {
-    background-color: #030612;
+    background-color: #000000;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
     overflow: hidden;
     font-family: 'Courier New', Courier, monospace;
-    color: #b3e0ff;
+    color: #ffffff;
   }
+
+  .canvas-wrap {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    padding-bottom: 155px;
+  }
+
   canvas {
     display: block;
     max-width: 100%;
-    max-height: 100vh;
+    max-height: calc(100vh - 170px);
     cursor: pointer;
   }
 
-  /* Кнопка управления музыкой */
+  /* Кнопка музыки */
   .music-btn {
     position: fixed;
-    top: 20px;
-    right: 20px;
-    background: rgba(10, 29, 86, 0.75);
-    border: 1px solid #388bff;
-    color: #b3e0ff;
-    padding: 10px 16px;
+    top: 16px;
+    right: 16px;
+    background: rgba(28, 28, 32, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    color: #f4f4f5;
+    padding: 8px 14px;
     border-radius: 20px;
     font-family: 'Courier New', Courier, monospace;
-    font-size: 13px;
+    font-size: 12px;
     cursor: pointer;
-    box-shadow: 0 0 15px rgba(56, 139, 255, 0.4);
-    backdrop-filter: blur(5px);
-    transition: all 0.3s ease;
-    z-index: 20;
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(6px);
+    transition: all 0.25s ease;
+    z-index: 30;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 7px;
   }
   .music-btn:hover {
-    background: rgba(29, 95, 214, 0.9);
-    transform: scale(1.03);
+    background: rgba(55, 55, 62, 0.95);
+    border-color: #ffffff;
   }
   .music-btn.playing {
-    border-color: #6bb5ff;
-    box-shadow: 0 0 20px rgba(107, 181, 255, 0.7);
+    border-color: #ffffff;
+    box-shadow: 0 0 18px rgba(255, 255, 255, 0.35);
   }
 
-  /* Окно с бегущим кодом */
-  .code-window {
+  /* Окно кода как на скриншоте (bloom.py - main()) */
+  .editor-window {
     position: fixed;
-    bottom: 20px;
-    left: 20px;
-    width: 340px;
-    max-width: calc(100vw - 40px);
-    height: 175px;
-    background: rgba(5, 12, 32, 0.85);
-    border: 1px solid #1d5fd6;
-    border-radius: 8px;
-    box-shadow: 0 0 20px rgba(29, 95, 214, 0.35);
-    backdrop-filter: blur(6px);
-    display: flex;
-    flex-direction: column;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 460px;
+    max-width: calc(100vw - 24px);
+    background: #141416;
+    border: 1px solid #2a2a2e;
+    border-radius: 10px;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.9);
     overflow: hidden;
-    z-index: 10;
+    z-index: 20;
   }
 
-  .window-header {
-    background: rgba(17, 56, 143, 0.5);
-    padding: 6px 12px;
+  .editor-header {
+    background: #1c1c1f;
+    padding: 8px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid #1d5fd6;
-    font-size: 11px;
-    color: #6bb5ff;
+    border-bottom: 1px solid #27272a;
+    font-size: 12px;
+    color: #a1a1aa;
   }
 
-  .window-dots {
+  .editor-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dots {
     display: flex;
     gap: 6px;
   }
-  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
   .dot.red { background: #ff5f56; }
   .dot.yellow { background: #ffbd2e; }
   .dot.green { background: #27c93f; }
 
-  .code-body {
-    padding: 8px 12px;
-    font-size: 11px;
-    line-height: 1.45;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    flex: 1;
-    color: #6bb5ff;
+  .editor-close {
+    color: #71717a;
+    font-size: 14px;
   }
 
-  .code-line {
+  .editor-body {
+    padding: 10px 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #e4e4e7;
+  }
+
+  .code-row {
+    display: flex;
+    padding: 0 14px;
+  }
+  .code-row.active {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .line-num {
+    width: 28px;
+    color: #52525b;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .code-text {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .code-line .kw { color: #388bff; font-weight: bold; }
-  .code-line .str { color: #e0f2fe; }
-  .code-line .num { color: #fde047; }
-  .code-line .ok { color: #4ade80; }
 
-  .cursor {
-    display: inline-block;
-    width: 6px;
-    height: 11px;
-    background: #6bb5ff;
-    vertical-align: middle;
-    animation: blink 0.8s infinite;
-  }
+  .kw { color: #c084fc; }
+  .fn { color: #60a5fa; }
+  .str { color: #a7f3d0; }
+  .num { color: #fde047; }
+  .op { color: #94a3b8; }
 
-  @keyframes blink {
-    0%, 49% { opacity: 1; }
-    50%, 100% { opacity: 0; }
-  }
-
-  @media (max-width: 600px) {
-    .code-window {
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      height: 135px;
-      width: 92vw;
+  @media (max-width: 500px) {
+    .canvas-wrap {
+      padding-bottom: 145px;
     }
-    .music-btn {
-      top: 12px;
-      right: 12px;
-      padding: 8px 12px;
-      font-size: 12px;
+    .editor-window {
+      bottom: 12px;
+    }
+    .editor-body {
+      font-size: 11px;
     }
   }
 </style>
@@ -152,59 +169,61 @@
 <body>
 
 <button class="music-btn" id="musicBtn">
-  <span id="musicIcon">♪</span>
+  <span>♪</span>
   <span id="musicText">Включить музыку</span>
 </button>
 
-<canvas id="flowerCanvas" title="Нажмите на экран, чтобы перезапустить цветок"></canvas>
+<div class="canvas-wrap">
+  <canvas id="roseCanvas" title="Нажмите, чтобы распустить бутон заново"></canvas>
+</div>
 
-<div class="code-window">
-  <div class="window-header">
-    <div class="window-dots">
-      <span class="dot red"></span>
-      <span class="dot yellow"></span>
-      <span class="dot green"></span>
+<div class="editor-window">
+  <div class="editor-header">
+    <div class="editor-left">
+      <div class="dots">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <span>bloom.py — main()</span>
     </div>
-    <span>for_the_most_beautiful.exe</span>
+    <span class="editor-close">×</span>
   </div>
-  <div class="code-body" id="codeOutput"></div>
+  <div class="editor-body" id="codeContainer"></div>
 </div>
 
 <script>
-// === 1. ГЕНЕРАТОР НЕЖНОЙ МЕЛОДИИ (Web Audio API) ===
+// === 1. НЕЖНАЯ ФОНОВАЯ МЕЛОДИЯ ===
 let audioCtx = null;
 let isPlaying = false;
 let melodyTimer = null;
 
-// Нежные романтичные ноты (частоты в Гц: Ля минор / Фа мажор / До мажор / Соль мажор)
-const melodyNotes = [
-  220.00, 261.63, 329.63, 440.00, 392.00, 329.63, // Am
+const notes = [
+  261.63, 329.63, 392.00, 493.88, 392.00, 329.63, // Cmaj7
+  220.00, 261.63, 329.63, 440.00, 329.63, 261.63, // Am
   174.61, 220.00, 261.63, 349.23, 329.63, 261.63, // F
-  130.81, 196.00, 261.63, 329.63, 293.66, 261.63, // C
   196.00, 246.94, 293.66, 392.00, 349.23, 293.66  // G
 ];
-let noteIndex = 0;
+let noteIdx = 0;
 
-function playNote(freq) {
+function playTone(freq) {
   if (!audioCtx) return;
   const now = audioCtx.currentTime;
-
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
 
-  osc.type = 'sine'; // Мягкий, чистый звук музыкальной шкатулки / пианино
+  osc.type = 'sine';
   osc.frequency.setValueAtTime(freq, now);
 
-  // Плавное нарастание и долгое красивое затухание
   gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(0.12, now + 0.08);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+  gain.gain.exponentialRampToValueAtTime(0.11, now + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
 
   osc.connect(gain);
   gain.connect(audioCtx.destination);
 
   osc.start(now);
-  osc.stop(now + 1.85);
+  osc.stop(now + 1.95);
 }
 
 function toggleMusic() {
@@ -222,13 +241,12 @@ function toggleMusic() {
     btn.classList.add('playing');
     text.textContent = 'Музыка играет';
 
-    playNote(melodyNotes[noteIndex]);
-    noteIndex = (noteIndex + 1) % melodyNotes.length;
-
+    playTone(notes[noteIdx]);
+    noteIdx = (noteIdx + 1) % notes.length;
     melodyTimer = setInterval(() => {
-      playNote(melodyNotes[noteIndex]);
-      noteIndex = (noteIndex + 1) % melodyNotes.length;
-    }, 650);
+      playTone(notes[noteIdx]);
+      noteIdx = (noteIdx + 1) % notes.length;
+    }, 680);
   } else {
     isPlaying = false;
     btn.classList.remove('playing');
@@ -242,247 +260,204 @@ document.getElementById('musicBtn').addEventListener('click', (e) => {
   toggleMusic();
 });
 
-// === 2. ОТРИСОВКА ЧЁТКОГО ЦВЕТКА ИЗ ФРАЗЫ "ДЛЯ САМОЙ КРАСИВОЙ" ===
-const canvas = document.getElementById('flowerCanvas');
-const ctx = canvas.getContext('2d');
-const codeOutput = document.getElementById('codeOutput');
+// === 2. БЕГУЩИЙ КОД В ОКНЕ РЕДАКТОРА ===
+const codeContainer = document.getElementById('codeContainer');
+const WORD = "для•самой•красивой•";
 
-const width = 950;
-const height = 950;
-canvas.width = width;
-canvas.height = height;
-
-// Фраза, из букв которой состоит весь цветок
-const phrase = "ДЛЯ САМОЙ КРАСИВОЙ • ";
-
-// Палитра с высоким контрастом для объёма и чёткости каждого лепестка
-const blueShades = [
-  '#081642', // глубокая тень у основания лепестка
-  '#0f2d7a', // тёмно-синий
-  '#194cb8', // насыщенный королевский синий
-  '#2b72e8', // яркий синий
-  '#529eff', // светло-голубой
-  '#99ccff', // яркий контур лепестка
-  '#e0f2fe'  // сияющий ледяной блик на краю
+const codeLinesData = [
+  '<span class="kw">const</span> WORD = <span class="str">"для•самой•красивой•"</span>',
+  'x, y, depth = <span class="fn">project</span>(p, yaw=t * <span class="num">0.45</span>)',
+  '<span class="kw">if</span> depth &lt; zbuf[y][x]:',
+  '    zbuf[y][x] = depth',
+  '    ch = WORD[(x + y * <span class="num">3</span>) % <span class="fn">len</span>(WORD)]',
+  '    screen.<span class="fn">put</span>(x, y, ch, <span class="fn">white</span>(shade(n)))',
+  'bloom_state = <span class="fn">unfold_bud</span>(t, speed=<span class="num">0.015</span>)',
+  'light_dir = <span class="fn">normalize</span>([<span class="num">0.45</span>, <span class="num">-0.65</span>, <span class="num">0.85</span>])'
 ];
 
-let bloomProgress = 0;
-let time = 0;
+let codeTick = 0;
+function renderEditorCode() {
+  codeTick++;
+  const activeIdx = Math.floor(codeTick / 25) % 5;
+  const offset = Math.floor(codeTick / 125) % codeLinesData.length;
 
-// Бегущий код в окне
-const codeSnippets = [
-  '<span class="kw">const</span> message = <span class="str">"для самой красивой"</span>;',
-  '<span class="kw">init</span> high_res_rose(chars: message);',
-  'building stem &amp; thorns... <span class="ok">[OK]</span>',
-  'sculpting sepal_leaves... <span class="ok">[OK]</span>',
-  '<span class="kw">for</span> (<span class="kw">let</span> ring = <span class="num">1</span>; ring &lt;= <span class="num">4</span>; ring++) { unfold_petals(); }',
-  'enhancing edge_contrast(<span class="num">98%</span>)... <span class="ok">[DONE]</span>',
-  'syncing ambient_melody... <span class="ok">[READY]</span>'
-];
-
-let codeLines = [];
-let snippetIndex = 0;
-let frameCounter = 0;
-
-function addCodeLine(htmlText) {
-  codeLines.push(htmlText);
-  if (codeLines.length > 8) codeLines.shift();
-  codeOutput.innerHTML = codeLines
-    .map((line, idx) => {
-      const cursor = idx === codeLines.length - 1 ? ' <span class="cursor"></span>' : '';
-      return `<div class="code-line">&gt; ${line}${cursor}</div>`;
-    })
-    .join('');
+  let html = '';
+  for (let i = 0; i < 5; i++) {
+    const lineNum = 26 + ((offset + i) % codeLinesData.length);
+    const content = codeLinesData[(offset + i) % codeLinesData.length];
+    const activeClass = i === activeIdx ? ' active' : '';
+    html += `
+      <div class="code-row${activeClass}">
+        <span class="line-num">${lineNum}</span>
+        <span class="code-text">${content}</span>
+      </div>`;
+  }
+  codeContainer.innerHTML = html;
 }
 
-function updateRunningCode() {
-  frameCounter++;
-  if (frameCounter % 15 === 0) {
-    if (snippetIndex < codeSnippets.length) {
-      addCodeLine(codeSnippets[snippetIndex]);
-      snippetIndex++;
-    } else if (bloomProgress < 1) {
-      const pct = Math.min(100, Math.floor(bloomProgress * 100));
-      addCodeLine(`blooming_progress: <span class="num">${pct}%</span> | text: <span class="str">"для самой красивой"</span>`);
-    } else if (frameCounter % 45 === 0) {
-      addCodeLine(`<span class="ok">status: PERFECT</span> | heart_rate: <span class="num">100%</span>`);
+// === 3. 3D-МАТЕМАТИКА РАСПУСКАЮЩЕЙСЯ БЕЛОЙ РОЗЫ ===
+const canvas = document.getElementById('roseCanvas');
+const ctx = canvas.getContext('2d');
+
+const COLS = 92;
+const ROWS = 68;
+const CELL_W = 7.2;
+const CELL_H = 9.0;
+
+canvas.width = Math.round(COLS * CELL_W);
+canvas.height = Math.round(ROWS * CELL_H);
+
+let bloom = 0.08; // от закрытого бутона (0.08) до пышной розы (1.0)
+let t = 0;
+
+// Вычисление точки на 3D-поверхности розы
+function rosePoint(r, theta, openAmount) {
+  const modTheta = ((theta % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const petalShape = 1 - 0.5 * Math.pow(1.25 * Math.pow(1 - modTheta / Math.PI, 2) - 0.25, 2);
+
+  // Угол раскрытия лепестков зависит от openAmount (распускание из бутона)
+  const spread = 0.28 + 0.72 * openAmount;
+  const phi = (Math.PI / 2) * Math.exp(-theta / (7.5 * Math.PI * spread));
+
+  const yPart = 1.95653 * r * r * Math.pow(1.27689 * r - 1, 2) * Math.sin(phi);
+  const R = petalShape * (r * Math.sin(phi) + yPart * Math.cos(phi));
+
+  // Сжатие ширины пока бутон закрыт
+  const budSqueeze = 0.42 + 0.58 * openAmount;
+
+  const x = R * Math.sin(theta) * budSqueeze;
+  const z = R * Math.cos(theta) * budSqueeze;
+  const y = -petalShape * (r * Math.cos(phi) - yPart * Math.sin(phi)) * (1.18 - 0.18 * openAmount);
+
+  return { x, y, z };
+}
+
+function renderRose() {
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Плавное распускание бутона
+  if (bloom < 1) {
+    bloom += 0.0038;
+  }
+  const openAmount = 1 - Math.pow(1 - Math.min(bloom, 1), 3);
+  t += 0.018;
+
+  const size = COLS * ROWS;
+  const zbuf = new Float32Array(size);
+  const shadeBuf = new Float32Array(size);
+  zbuf.fill(Infinity);
+
+  // Вращение 3D-бутона (как yaw = t * 0.45 на скриншоте)
+  const yaw = t * 0.45;
+  const pitch = 0.42; // лёгкий наклон вперёд, чтобы видеть спираль лепестков внутри
+
+  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+  // Вектор источника света (спереди-сверху-справа)
+  const lx = 0.45, ly = -0.65, lz = -0.61;
+
+  const rSteps = 76;
+  const thetaSteps = 380;
+  const maxTheta = 16.5 * Math.PI;
+  const eps = 0.005;
+
+  const scale = 28.5;
+  const centerX = COLS / 2;
+  const centerY = ROWS * 0.56;
+
+  for (let i = 1; i <= rSteps; i++) {
+    const r = i / rSteps;
+    for (let j = 0; j < thetaSteps; j++) {
+      const theta = (j / thetaSteps) * maxTheta;
+
+      const p = rosePoint(r, theta, openAmount);
+      const pr = rosePoint(r + eps, theta, openAmount);
+      const pt = rosePoint(r, theta + eps, openAmount);
+
+      // Касательные векторы для расчёта нормали поверхности
+      const drx = pr.x - p.x, dry = pr.y - p.y, drz = pr.z - p.z;
+      const dtx = pt.x - p.x, dty = pt.y - p.y, dtz = pt.z - p.z;
+
+      // Нормаль (векторное произведение)
+      let nx = dry * dtz - drz * dty;
+      let ny = drz * dtx - drx * dtz;
+      let nz = drx * dty - dry * dtx;
+
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      nx /= nLen; ny /= nLen; nz /= nLen;
+
+      // Поворот точки и нормали по Y (yaw) и X (pitch)
+      const x1 = p.x * cosY - p.z * sinY;
+      const z1 = p.x * sinY + p.z * cosY;
+      const y2 = p.y * cosP - z1 * sinP;
+      const z2 = p.y * sinP + z1 * cosP;
+
+      const nx1 = nx * cosY - nz * sinY;
+      const nz1 = nx * sinY + nz * cosY;
+      const ny2 = ny * cosP - nz1 * sinP;
+      const nz2 = ny * sinP + nz1 * cosP;
+
+      // Перспективная 3D-проекция
+      const camDist = 3.6;
+      const invZ = 1 / (z2 + camDist);
+      const sx = Math.round(centerX + x1 * scale * invZ * 2.2);
+      const sy = Math.round(centerY + y2 * scale * invZ * 1.75);
+
+      if (sx >= 0 && sx < COLS && sy >= 0 && sy < ROWS) {
+        const idx = sy * COLS + sx;
+        if (z2 < zbuf[idx]) {
+          zbuf[idx] = z2;
+
+          // Освещённость поверхности (двусторонняя, чтобы внутренние лепестки тоже светились)
+          const dot = Math.abs(nx1 * lx + ny2 * ly + nz2 * lz);
+          // Дополнительная подсветка краёв лепестков (r -> 1) для чёткого контура
+          const rimLight = Math.pow(r, 1.8) * 0.35;
+          shadeBuf[idx] = Math.min(1, 0.16 + dot * 0.72 + rimLight);
+        }
+      }
     }
   }
-}
 
-function drawFlower() {
-  ctx.fillStyle = '#030612';
-  ctx.fillRect(0, 0, width, height);
-
-  // Мелкая плотная сетка, чтобы слова читались чётко и форма была как на фото
-  const stepX = 6.5;
-  const stepY = 8.5;
-  ctx.font = 'bold 8px "Courier New", monospace';
+  // Отрисовка символов на холсте
+  ctx.font = 'bold 8.5px "Courier New", monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  if (bloomProgress < 1) {
-    bloomProgress += 0.0045;
-  }
-  const ease = 1 - Math.pow(1 - Math.min(bloomProgress, 1), 3);
-  time += 0.018;
+  for (let y = 0; y < ROWS; y++) {
+    for (let x = 0; x < COLS; x++) {
+      const idx = y * COLS + x;
+      if (zbuf[idx] < Infinity) {
+        const s = shadeBuf[idx];
+        // Белая палитра с серебристо-серыми тенями между лепестками
+        const brightness = Math.floor(45 + s * 210);
+        const blueTint = Math.min(255, brightness + 6); // лёгкий холодный оттенок чистого белого
+        ctx.fillStyle = `rgb(${brightness}, ${brightness}, ${blueTint})`;
 
-  const cx = width / 2;
-  const cy = height * 0.39;
-  const sway = Math.sin(time) * 7 * ease;
-
-  let charCounter = 0;
-
-  for (let y = 25; y < height - 25; y += stepY) {
-    for (let x = 25; x < width - 25; x += stepX) {
-      const currentChar = phrase[charCounter % phrase.length];
-      charCounter++;
-
-      let drawn = false;
-
-      // 1. СТЕБЕЛЬ, ШИПЫ И РЕЗНЫЕ ЛИСТЬЯ
-      if (y > cy + 25) {
-        const stemT = (y - cy) / (height - cy);
-        const stemX = cx + sway * (1 - stemT * 0.75) + Math.sin(stemT * 2.5) * 14;
-        const distStem = Math.abs(x - stemX);
-
-        // Стебель с объёмом (светлее в центре, темнее по краям)
-        if (distStem < 7.5 && y < height - 35) {
-          const shade = 1 - (distStem / 7.5);
-          ctx.fillStyle = shade > 0.55 ? '#268496' : '#0e4254';
-          ctx.fillText(currentChar, x, y);
-          drawn = true;
-        }
-
-        // Небольшие шипы на стебле
-        if (!drawn && y > cy + 90 && y < height - 90) {
-          const thornCycle = (y - cy) % 95;
-          if (thornCycle > 0 && thornCycle < 14) {
-            const side = Math.floor((y - cy) / 95) % 2 === 0 ? 1 : -1;
-            const thornReach = (1 - thornCycle / 14) * 11;
-            if ((x - stemX) * side > 5 && (x - stemX) * side < 5 + thornReach) {
-              ctx.fillStyle = '#1b6678';
-              ctx.fillText(currentChar, x, y);
-              drawn = true;
-            }
-          }
-        }
-
-        // Левый лист с центральной прожилкой
-        if (!drawn) {
-          const l1Y = cy + 150;
-          const dy1 = (y - l1Y) / 48;
-          const dx1 = (x - (stemX - 75)) / 85;
-          const curve1 = dy1 + dx1 * 0.35;
-          const width1 = 0.48 * Math.sin(Math.max(0, Math.min(1, (dx1 + 1) / 1.8)) * Math.PI);
-          if (dx1 > -0.95 && dx1 < 0.85 && Math.abs(curve1) < width1) {
-            const edge = Math.abs(curve1) / width1;
-            // Светлая прожилка по центру листа и светлый контур
-            ctx.fillStyle = (edge < 0.14 || edge > 0.85) ? '#3ba3b5' : '#125063';
-            ctx.fillText(currentChar, x, y);
-            drawn = true;
-          }
-        }
-
-        // Правый лист с центральной прожилкой
-        if (!drawn) {
-          const l2Y = cy + 225;
-          const dy2 = (y - l2Y) / 48;
-          const dx2 = (x - (stemX + 75)) / 85;
-          const curve2 = dy2 - dx2 * 0.35;
-          const width2 = 0.48 * Math.sin(Math.max(0, Math.min(1, (1 - dx2) / 1.8)) * Math.PI);
-          if (dx2 < 0.95 && dx2 > -0.85 && Math.abs(curve2) < width2) {
-            const edge = Math.abs(curve2) / width2;
-            ctx.fillStyle = (edge < 0.14 || edge > 0.85) ? '#3ba3b5' : '#125063';
-            ctx.fillText(currentChar, x, y);
-            drawn = true;
-          }
-        }
-      }
-
-      if (drawn) continue;
-
-      // 2. ОБЪЁМНЫЙ БУТОН РОЗЫ (4 яруса лепестков с чёткими светлыми краями)
-      const fx = x - (cx + sway);
-      const fy = y - cy;
-
-      // Трансформация из закрытого вытянутого бутона в пышный цветок
-      const widthFactor = 0.30 + 0.70 * ease;
-      const heightFactor = 1.28 - 0.28 * ease;
-
-      const nx = fx / widthFactor;
-      const ny = fy / heightFactor;
-
-      const dist = Math.sqrt(nx * nx + ny * ny);
-      const angle = Math.atan2(ny, nx);
-
-      // Форма чаши бутона (снизу округлая, сверху слегка заострённая при закрытии)
-      const budCup = ny > 0 ? 1.0 : (1.0 - (1.0 - ease) * 0.18);
-
-      // Проверяем 4 слоя лепестков от центра к краям, чтобы верхние лепестки перекрывали нижние
-      const layers = [
-        { maxR: 55 * (0.3 + 0.7 * ease), petals: 3, rot: 0.4 + time * 0.1, minColor: 2, maxColor: 6 },
-        { maxR: 110 * (0.35 + 0.65 * ease), petals: 5, rot: 1.1, minColor: 1, maxColor: 6 },
-        { maxR: 170 * (0.4 + 0.6 * ease), petals: 5, rot: 0.2, minColor: 0, maxColor: 6 },
-        { maxR: 230 * (0.45 + 0.55 * ease), petals: 6, rot: 0.8, minColor: 0, maxColor: 5 }
-      ];
-
-      for (let i = 0; i < layers.length; i++) {
-        const L = layers[i];
-        // Форма отдельного лепестка с плавным заострением на вершине
-        const wave = Math.abs(Math.cos((angle + L.rot) * (L.petals / 2)));
-        const petalR = L.maxR * (0.58 + 0.42 * Math.pow(wave, 0.65)) * budCup;
-
-        if (dist <= petalR) {
-          const ratio = dist / petalR; // 0 у центра слоя, 1 на самом краю лепестка
-
-          // Чёткая светлая кайма по краю каждого лепестка для максимальной читаемости формы!
-          let colorIdx;
-          if (ratio > 0.91) {
-            colorIdx = L.maxColor; // яркий светло-голубой контур лепестка
-          } else if (ratio > 0.80) {
-            colorIdx = Math.max(L.minColor, L.maxColor - 1);
-          } else {
-            // Плавный градиент от тёмной глубины к свету
-            const range = L.maxColor - 1 - L.minColor;
-            colorIdx = L.minColor + Math.floor((ratio / 0.80) * range);
-          }
-
-          ctx.fillStyle = blueShades[colorIdx];
-          ctx.fillText(currentChar, x, y);
-          drawn = true;
-          break; // Верхний слой лепестка перекрыл нижние
-        }
-      }
-
-      // Чашелистики под бутоном (снизу цветка)
-      if (!drawn && ny > 20 && dist < 135 * (0.5 + 0.5 * ease)) {
-        const sepalWave = Math.abs(Math.sin(angle * 4));
-        if (sepalWave > 0.72 && angle > 0.35 && angle < Math.PI - 0.35) {
-          ctx.fillStyle = '#1b6678';
-          ctx.fillText(currentChar, x, y);
-        }
+        const ch = WORD[(x + y * 3) % WORD.length];
+        ctx.fillText(ch, (x + 0.5) * CELL_W, (y + 0.5) * CELL_H);
       }
     }
   }
 
-  updateRunningCode();
-  requestAnimationFrame(drawFlower);
+  if (Math.floor(t * 60) % 4 === 0) {
+    renderEditorCode();
+  }
+
+  requestAnimationFrame(renderRose);
 }
 
-// Перезапуск анимации по клику на экран (и автоматический запуск музыки при первом клике, если выключена)
+// Перезапуск распускания при клике на экран
 canvas.addEventListener('click', () => {
-  bloomProgress = 0;
-  snippetIndex = 0;
-  codeLines = [];
-  addCodeLine('<span class="kw">restart</span> blooming for <span class="str">"самой красивой"</span>...');
+  bloom = 0.08;
   if (!isPlaying) {
     toggleMusic();
   }
 });
 
-addCodeLine('<span class="kw">loading</span> words: <span class="str">"для самой красивой"</span>...');
-drawFlower();
+renderEditorCode();
+renderRose();
 </script>
 </body>
 </html>
