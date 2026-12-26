@@ -35,16 +35,16 @@
     position: fixed;
     left: 50%;
     transform: translateX(-50%) translateY(10px);
-    bottom: 156px;
+    bottom: 152px;
     font-family: 'Courier New', Courier, monospace;
-    font-size: 22px;
+    font-size: 23px;
     font-weight: bold;
     letter-spacing: 3px;
     color: #fff6f8;
-    text-shadow: 0 0 12px rgba(255, 175, 200, 0.9), 0 0 26px rgba(255, 200, 70, 0.55);
+    text-shadow: 0 0 12px rgba(255, 175, 200, 0.95), 0 0 24px rgba(255, 200, 70, 0.55);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 2.2s ease, transform 2.2s ease;
+    transition: opacity 1.6s ease, transform 1.6s ease;
     z-index: 25;
     white-space: nowrap;
   }
@@ -52,22 +52,12 @@
   .miss-you-text.visible {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
-    animation: softGlow 3s ease-in-out infinite alternate;
-  }
-
-  @keyframes softGlow {
-    from {
-      text-shadow: 0 0 10px rgba(255, 175, 200, 0.75), 0 0 20px rgba(255, 204, 0, 0.35);
-    }
-    to {
-      text-shadow: 0 0 18px rgba(255, 255, 255, 1), 0 0 34px rgba(255, 150, 190, 0.9);
-    }
   }
 
   /* Окно кода внизу экрана (bloom.py — main()) */
   .editor-window {
     position: fixed;
-    bottom: 14px;
+    bottom: 12px;
     left: 50%;
     transform: translateX(-50%);
     width: 460px;
@@ -149,7 +139,7 @@
 
   @media (max-width: 600px) {
     .miss-you-text {
-      bottom: 142px;
+      bottom: 140px;
       font-size: 18px;
       letter-spacing: 2px;
     }
@@ -181,7 +171,6 @@
 // === 1. ПОСТОЯННАЯ ФОНОВАЯ МЕЛОДИЯ БЕЗ КНОПКИ ===
 let audioCtx = null;
 let musicStarted = false;
-let melodyTimer = null;
 
 const notes = [
   261.63, 329.63, 392.00, 493.88, 392.00, 329.63,
@@ -228,7 +217,7 @@ function startContinuousMusic() {
     musicStarted = true;
     playTone(notes[noteIdx]);
     noteIdx = (noteIdx + 1) % notes.length;
-    melodyTimer = setInterval(() => {
+    setInterval(() => {
       playTone(notes[noteIdx]);
       noteIdx = (noteIdx + 1) % notes.length;
     }, 680);
@@ -239,30 +228,28 @@ window.addEventListener('load', startContinuousMusic);
 startContinuousMusic();
 
 ['click', 'touchstart', 'pointerdown', 'keydown'].forEach((evt) => {
-  window.addEventListener(evt, () => {
-    startContinuousMusic();
-  }, { passive: true });
+  window.addEventListener(evt, startContinuousMusic, { passive: true });
 });
 
-// === 2. ОКНО КОДА (bloom.py — main()) ===
+// === 2. ОКНО КОДА ===
 const codeContainer = document.getElementById('codeContainer');
 const WORD = "для•самой•красивой•";
 
 const codeLinesData = [
-  'x, y, depth = <span class="fn">project</span>(p, yaw=t * <span class="num">0.38</span>)',
+  'x, y, depth = <span class="fn">project</span>(p, yaw=t * <span class="num">0.40</span>)',
   '<span class="kw">if</span> depth &lt; zbuf[y][x]:',
   '    zbuf[y][x] = depth',
   '    ch = WORD[(x + y * <span class="num">3</span>) % <span class="fn">len</span>(WORD)]',
-  '    screen.<span class="fn">put</span>(x, y, ch, <span class="fn">velvet_glow</span>(n, core))',
-  'sparks.<span class="fn">emit</span>(color=<span class="str">"fire_gold"</span>, slow_bloom=<span class="kw">True</span>)',
+  '    screen.<span class="fn">put</span>(x, y, ch, <span class="fn">rose_3d</span>(shade, core))',
+  'fps.<span class="fn">lock</span>(<span class="num">60</span>, sparks=<span class="str">"fire_gold"</span>)',
   '<span class="fn">print</span>(<span class="str">"я соскучился ♥"</span>)'
 ];
 
 let codeTick = 0;
 function renderEditorCode() {
   codeTick++;
-  const activeIdx = Math.floor(codeTick / 22) % 5;
-  const offset = Math.floor(codeTick / 110) % codeLinesData.length;
+  const activeIdx = Math.floor(codeTick / 20) % 5;
+  const offset = Math.floor(codeTick / 100) % codeLinesData.length;
 
   let html = '';
   for (let i = 0; i < 5; i++) {
@@ -278,30 +265,22 @@ function renderEditorCode() {
   codeContainer.innerHTML = html;
 }
 
-// === 3. ЖЁЛТЫЕ ОГНЕННЫЕ ИСКОРКИ И ИЗЯЩНЫЕ ВЕНЗЕЛЯ ===
+// === 3. ЛЁГКИЕ ЖЁЛТЫЕ ОГНЕННЫЕ ИСКОРКИ И ЗАВИТУШКИ (60 FPS) ===
 const canvas = document.getElementById('flowerCanvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 const missYouEl = document.getElementById('missYouText');
 
-let COLS = 80;
-let ROWS = 80;
-let CELL_W = 7.4;
-let CELL_H = 9.2;
-let FONT_SIZE = 9.4;
+let COLS = 75;
+let ROWS = 75;
+let CELL_W = 8.0;
+let CELL_H = 10.0;
+let FONT_SIZE = 10.0;
 
 let zbuf = new Float32Array(COLS * ROWS);
-let shadeBuf = new Float32Array(COLS * ROWS);
-let rimBuf = new Float32Array(COLS * ROWS);
-let spiralBuf = new Float32Array(COLS * ROWS); // глубина спирали (0 = сердце бутона, 1 = внешние лепестки)
-let partTypeBuf = new Uint8Array(COLS * ROWS); // 1 = лепесток розы, 2 = зелёный чашелистик/стебель
+let colorBuf = new Uint32Array(COLS * ROWS); // упакованный RGB цвет для мгновенной отрисовки без тормозов
 
 const fireSparks = [];
-const fireColors = [
-  '#fff799',
-  '#ffe033',
-  '#ffbb00',
-  '#ff8800'
-];
+const fireColors = ['#fff799', '#ffe033', '#ffbb00', '#ff8800'];
 
 function createSpark(initial = false) {
   const w = window.innerWidth;
@@ -310,16 +289,15 @@ function createSpark(initial = false) {
     x: Math.random() * w,
     y: initial ? Math.random() * h * 0.9 : h * 0.92 + Math.random() * 40,
     vx: (Math.random() - 0.5) * 0.65,
-    vy: 0.65 + Math.random() * 1.35,
-    size: 1.5 + Math.random() * 2.7,
-    flickerSpeed: 0.08 + Math.random() * 0.12,
+    vy: 0.75 + Math.random() * 1.4,
+    size: 1.6 + Math.random() * 2.5,
     phase: Math.random() * Math.PI * 2,
     color: fireColors[Math.floor(Math.random() * fireColors.length)],
-    isStar: Math.random() < 0.28
+    isStar: Math.random() < 0.25
   };
 }
 
-for (let i = 0; i < 65; i++) {
+for (let i = 0; i < 50; i++) {
   fireSparks.push(createSpark(true));
 }
 
@@ -327,26 +305,23 @@ function drawFireSparks(time) {
   const w = window.innerWidth;
   const h = window.innerHeight;
 
-  ctx.save();
   for (let i = 0; i < fireSparks.length; i++) {
     const s = fireSparks[i];
     s.y -= s.vy;
     s.x += s.vx + Math.sin(time * 2.5 + s.phase) * 0.45;
-
-    const flicker = 0.45 + 0.55 * Math.sin(time * 12 * s.flickerSpeed * 10 + s.phase);
-    let edgeFade = 1;
-    if (s.y < 60) edgeFade = Math.max(0, s.y / 60);
-    if (s.y > h - 40) edgeFade = Math.max(0, (h - s.y) / 40);
 
     if (s.y < 10 || s.x < -20 || s.x > w + 20) {
       fireSparks[i] = createSpark(false);
       continue;
     }
 
+    const flicker = 0.45 + 0.55 * Math.sin(time * 8 + s.phase);
+    let edgeFade = 1;
+    if (s.y < 60) edgeFade = s.y / 60;
+    if (s.y > h - 40) edgeFade = (h - s.y) / 40;
+
     ctx.globalAlpha = Math.max(0, Math.min(1, flicker * edgeFade));
     ctx.fillStyle = s.color;
-    ctx.shadowBlur = 11;
-    ctx.shadowColor = '#ffaa00';
 
     if (s.isStar) {
       const r = s.size * 2.2;
@@ -367,10 +342,10 @@ function drawFireSparks(time) {
       ctx.fill();
     }
   }
-  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 
-function drawElegantSideFlourishes(centerX, centerY, flowerRadiusPx, open, time) {
+function drawSideFlourishes(centerX, centerY, flowerRadiusPx, open, time) {
   const w = window.innerWidth;
   const startOffset = Math.min(flowerRadiusPx + 18, w * 0.42);
   const availSideSpace = Math.max(36, (w * 0.5) - startOffset - 8);
@@ -378,7 +353,9 @@ function drawElegantSideFlourishes(centerX, centerY, flowerRadiusPx, open, time)
 
   if (availSideSpace < 30) return;
 
-  ctx.save();
+  const progress = Math.min(1, open * 1.15);
+  if (progress <= 0.05) return;
+
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
@@ -387,33 +364,28 @@ function drawElegantSideFlourishes(centerX, centerY, flowerRadiusPx, open, time)
     const x0 = centerX + dir * startOffset;
     const y0 = centerY + wave;
 
-    const progress = Math.min(1, open * 1.15);
-    if (progress <= 0.05) return;
-
     ctx.beginPath();
-    const steps = Math.floor(70 * progress);
+    const steps = Math.floor(45 * progress);
     for (let i = 0; i <= steps; i++) {
-      const tNorm = i / 70;
+      const tNorm = i / 45;
       const vx = x0 + dir * (tNorm * 95 * scale);
       const vy = y0 - Math.sin(tNorm * Math.PI * 1.25) * 34 * scale - tNorm * 22 * scale;
       if (i === 0) ctx.moveTo(vx, vy);
       else ctx.lineTo(vx, vy);
     }
-    ctx.strokeStyle = `rgba(255, 224, 236, ${0.38 * progress})`;
+    ctx.strokeStyle = `rgba(255, 224, 236, ${0.42 * progress})`;
     ctx.lineWidth = 2.6 * Math.max(0.7, scale);
-    ctx.shadowBlur = 10;
-    ctx.shadowColor = 'rgba(255, 180, 210, 0.5)';
     ctx.stroke();
 
     ctx.beginPath();
     for (let i = 0; i <= steps; i++) {
-      const tNorm = i / 70;
+      const tNorm = i / 45;
       const vx = x0 + dir * (tNorm * 82 * scale);
       const vy = y0 + Math.sin(tNorm * Math.PI * 1.2) * 30 * scale + tNorm * 26 * scale;
       if (i === 0) ctx.moveTo(vx, vy);
       else ctx.lineTo(vx, vy);
     }
-    ctx.strokeStyle = `rgba(255, 224, 236, ${0.30 * progress})`;
+    ctx.strokeStyle = `rgba(255, 224, 236, ${0.32 * progress})`;
     ctx.lineWidth = 2.0 * Math.max(0.7, scale);
     ctx.stroke();
 
@@ -423,37 +395,33 @@ function drawElegantSideFlourishes(centerX, centerY, flowerRadiusPx, open, time)
       const tipY = y0 - Math.sin(Math.PI * 1.25) * 34 * scale - 22 * scale;
 
       ctx.beginPath();
-      const curlSteps = Math.floor(32 * p2);
+      const curlSteps = Math.floor(20 * p2);
       for (let j = 0; j <= curlSteps; j++) {
-        const a = (j / 32) * Math.PI * 1.75;
-        const r = (1 - (j / 32) * 0.7) * 14 * scale;
+        const a = (j / 20) * Math.PI * 1.75;
+        const r = (1 - (j / 20) * 0.7) * 14 * scale;
         const cx = tipX + dir * Math.sin(a) * r;
         const cy = tipY - (1 - Math.cos(a)) * r;
         if (j === 0) ctx.moveTo(cx, cy);
         else ctx.lineTo(cx, cy);
       }
-      ctx.strokeStyle = `rgba(255, 235, 242, ${0.5 * p2})`;
+      ctx.strokeStyle = `rgba(255, 235, 242, ${0.55 * p2})`;
       ctx.lineWidth = 2.0 * Math.max(0.7, scale);
       ctx.stroke();
 
-      ctx.fillStyle = `rgba(255, 210, 228, ${0.9 * p2})`;
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = 'rgba(255, 170, 205, 0.85)';
+      ctx.fillStyle = `rgba(255, 210, 228, ${0.95 * p2})`;
       ctx.font = `${Math.round(16 * Math.max(0.75, scale))}px serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('♥', x0 + dir * (58 * scale), y0 + 2 * scale);
     }
   });
-
-  ctx.restore();
 }
 
-// === 4. НАСТРОЙКА СЕТКИ И ОБЪЁМНАЯ ЦВЕТОВАЯ МОДЕЛЬ 3D-РОЗЫ ===
+// === 4. БЫСТРАЯ И ОБЪЁМНАЯ 3D-РОЗА НА ВЕСЬ ЭКРАН (60 FPS) ===
 function resizeCanvas() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
@@ -465,60 +433,44 @@ function resizeCanvas() {
   const availH = Math.max(260, h - editorHeight - 44);
 
   if (w < 600) {
-    CELL_W = w / 72;
+    CELL_W = w / 64;
     CELL_H = CELL_W * 1.24;
     FONT_SIZE = CELL_W * 1.22;
   } else {
-    CELL_W = 7.4;
-    CELL_H = 9.2;
-    FONT_SIZE = 9.4;
+    CELL_W = 8.4;
+    CELL_H = 10.4;
+    FONT_SIZE = 10.4;
   }
 
   COLS = Math.floor(w / CELL_W);
   ROWS = Math.floor(availH / CELL_H);
   const total = COLS * ROWS;
   zbuf = new Float32Array(total);
-  shadeBuf = new Float32Array(total);
-  rimBuf = new Float32Array(total);
-  spiralBuf = new Float32Array(total);
-  partTypeBuf = new Uint8Array(total);
+  colorBuf = new Uint32Array(total);
 }
 
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-let bloom = 0.02; // начинаем с тугого закрытого бутона
-let t = 0;
+// 26 широких, пухлых, симметричных лепестков розы по спирали Фибоначчи
+// Каждый лепесток имеет объёмный изгиб, тёплое сердце и жемчужный край
+const PETALS = [];
+const TOTAL_PETALS = 26;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
-// 3D-геометрия розы с плавным раскрытием от центра к внешним лепесткам
-function evalTrueRose(r, theta, thetaNorm, open) {
-  const period = (2 * Math.PI) / 3.6;
-  const modTheta = ((theta % period) + period) % period;
-  const u = modTheta / period;
-
-  // Округлый силуэт каждого лепестка
-  const petalShape = 1 - 0.50 * Math.pow(1.25 * Math.pow(1 - u * 2, 2) - 0.25, 2);
-
-  // Волновое распускание: внешние лепестки (большой thetaNorm) раскрываются первыми и шире,
-  // а внутренний бутон раскрывается следом, сохраняя тугую спираль в центре!
-  const localOpen = Math.max(0, Math.min(1, open * (0.72 + 0.45 * thetaNorm)));
-  const openSpread = 0.22 + 0.78 * localOpen;
-  const phi = (Math.PI / 2.02) * Math.exp(-theta / (8.6 * Math.PI * openSpread));
-
-  // Чашеобразный изгиб + нежный отгиб верхнего края лепестка наружу
-  const yFold = 1.96 * r * r * Math.pow(1.27 * r - 1, 2) * Math.sin(phi);
-  const lipCurl = Math.pow(r, 3.2) * 0.14 * localOpen * Math.sin(u * Math.PI);
-  const R = petalShape * (r * Math.sin(phi) + yFold * Math.cos(phi)) + lipCurl;
-
-  const widthScale = 0.34 + 0.66 * open;
-  const heightScale = 1.24 - 0.24 * open;
-
-  const x = R * Math.sin(theta) * widthScale;
-  const z = R * Math.cos(theta) * widthScale;
-  const y = petalShape * (r * Math.cos(phi) - yFold * Math.sin(phi)) * heightScale;
-
-  return { x, y, z };
+for (let i = 0; i < TOTAL_PETALS; i++) {
+  const frac = i / (TOTAL_PETALS - 1); // 0 = центр бутона, 1 = внешние широкие лепестки
+  PETALS.push({
+    frac: frac,
+    angle: i * GOLDEN_ANGLE,
+    width: 0.62 + 0.85 * Math.pow(frac, 0.62),
+    height: 0.82 + 0.45 * Math.sin(frac * Math.PI * 0.85),
+    curlPhase: i * 1.3
+  });
 }
+
+let bloom = 0.04;
+let t = 0;
 
 function renderFlower() {
   const w = window.innerWidth;
@@ -529,17 +481,13 @@ function renderFlower() {
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, w, h);
 
-  // Медленное, красивое распускание (около 7-8 секунд до полного раскрытия)
+  // Плавное, красивое распускание за ~6 секунд
   if (bloom < 1) {
-    bloom += 0.0022;
+    bloom += 0.0028;
   }
-  const clamped = Math.min(bloom, 1);
-  // Плавный старт и мягкое завершение раскрытия
-  const open = clamped < 0.5
-    ? 2 * clamped * clamped
-    : 1 - Math.pow(-2 * clamped + 2, 2.4) / 2;
-
-  t += 0.014;
+  const c = Math.min(bloom, 1);
+  const open = c < 0.5 ? 2 * c * c : 1 - Math.pow(-2 * c + 2, 2.5) / 2;
+  t += 0.015;
 
   if (open > 0.88) {
     missYouEl.classList.add('visible');
@@ -547,8 +495,9 @@ function renderFlower() {
     missYouEl.classList.remove('visible');
   }
 
+  // Огромный размер: занимает 88% высоты над окном кода (и 92% ширины на телефоне)
   const targetDiameterPx = Math.min(availH * 0.88, w * 0.92);
-  const currentRadiusPx = (targetDiameterPx * 0.48) * (0.38 + 0.62 * open);
+  const currentRadiusPx = (targetDiameterPx * 0.46) * (0.42 + 0.58 * open);
 
   const centerX = w * 0.5;
   const centerY = availH * 0.47;
@@ -556,200 +505,203 @@ function renderFlower() {
   // 1. Жёлтые огненные искорки
   drawFireSparks(t);
 
-  // 2. Изящные боковые узоры-вензеля с сердечками
-  drawElegantSideFlourishes(centerX, centerY, currentRadiusPx, open, t);
+  // 2. Изящные завитушки с сердечками по бокам
+  drawSideFlourishes(centerX, centerY, currentRadiusPx, open, t);
 
   zbuf.fill(Infinity);
-  partTypeBuf.fill(0);
+  colorBuf.fill(0);
 
-  // Медленное вращение розы
-  const yaw = t * 0.38;
-  const pitch = 0.45;
+  const yaw = t * 0.42;
+  const pitch = 0.48; // идеальный ракурс: видно и чашу, и раскрывающуюся спираль лепестков
 
-  const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-  const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+  const cosPitch = Math.cos(pitch);
+  const sinPitch = Math.sin(pitch);
 
-  // Основной источник света сверху-спереди-справа
-  const lx = 0.42, ly = -0.70, lz = -0.57;
+  const lx = 0.40, ly = -0.72, lz = -0.56;
 
-  const camDist = 3.5;
-  const projScale = targetDiameterPx * 1.42;
+  const camDist = 4.2;
+  const projScale = targetDiameterPx * 1.48;
 
-  // Хелпер для записи точки в 3D-буфер
-  function plotPoint(wx, wy, wz, nx, ny, nz, shade, rim, spiralVal, pType) {
-    const x1 = wx * cosY - wz * sinY;
-    const z1 = wx * sinY + wz * cosY;
-    const y2 = wy * cosP - z1 * sinP;
-    const z2 = wy * sinP + z1 * cosP;
+  // Вспомогательная быстрая функция записи пикселя в буфер
+  function putPixel(wx, wy, wz, rCol, gCol, bCol) {
+    const y2 = wy * cosPitch - wz * sinPitch;
+    const z2 = wy * sinPitch + wz * cosPitch;
 
     const invZ = 1 / (z2 + camDist);
-    const px = centerX + x1 * projScale * invZ;
-    const py = centerY + (y2 - 0.16) * projScale * invZ * 0.90;
+    const px = centerX + wx * projScale * invZ;
+    const py = centerY + (y2 + 0.06) * projScale * invZ * 0.90;
 
-    const gx = Math.floor(px / CELL_W);
-    const gy = Math.floor(py / CELL_H);
+    const gx = (px / CELL_W) | 0;
+    const gy = (py / CELL_H) | 0;
 
     if (gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS) {
       const idx = gy * COLS + gx;
       if (z2 < zbuf[idx]) {
         zbuf[idx] = z2;
-        shadeBuf[idx] = shade;
-        rimBuf[idx] = rim;
-        spiralBuf[idx] = spiralVal;
-        partTypeBuf[idx] = pType;
+        colorBuf[idx] = (rCol << 16) | (gCol << 8) | bCol;
       }
     }
   }
 
-  // А) ОТРИСОВКА ЗЕЛЁНЫХ ЧАШЕЛИСТИКОВ И СТЕБЛЯ ПОД БУТОНОМ
-  const baseCupY = 0.72 * (1.15 - 0.15 * open);
-  // 5 резных чашелистиков, обнимающих основание розы
+  // А) ЗЕЛЁНЫЕ ЧАШЕЛИСТИКИ И СТЕБЕЛЬ СНИЗУ (для мгновенного узнавания розы)
+  const cupBottomY = 0.42 + 0.08 * open;
   for (let sIdx = 0; sIdx < 5; sIdx++) {
-    const baseAngle = (sIdx / 5) * Math.PI * 2 + 0.3;
-    for (let sv = 0; sv <= 28; sv++) {
-      const v = sv / 28; // 0 = центр чашечки, 1 = кончик чашелистика
-      const sepalWidth = Math.sin(Math.pow(v, 0.6) * Math.PI) * 0.16;
-      const reach = v * (0.48 + 0.18 * open);
-      const dropY = baseCupY + Math.sin(v * Math.PI * 0.75) * 0.14 - Math.pow(v, 2.2) * 0.12 * open;
+    const ang = (sIdx / 5) * Math.PI * 2 + yaw * 0.85;
+    const cosA = Math.cos(ang);
+    const sinA = Math.sin(ang);
 
-      for (let su = -8; su <= 8; su++) {
-        const u = su / 8;
-        const perpX = -Math.sin(baseAngle) * u * sepalWidth;
-        const perpZ = Math.cos(baseAngle) * u * sepalWidth;
+    for (let iv = 0; iv <= 16; iv++) {
+      const v = iv / 16;
+      const sepalW = Math.sin(Math.pow(v, 0.6) * Math.PI) * 0.16;
+      const reach = v * (0.52 + 0.22 * open);
+      const sy = cupBottomY + Math.sin(v * Math.PI * 0.7) * 0.12 - Math.pow(v, 2.2) * 0.14 * open;
 
-        const wx = Math.cos(baseAngle) * reach + perpX;
-        const wz = Math.sin(baseAngle) * reach + perpZ;
-        const wy = dropY + Math.abs(u) * 0.03;
+      for (let iu = -5; iu <= 5; iu++) {
+        const u = iu / 5;
+        const side = u * sepalW;
+        const wx = cosA * reach - sinA * side;
+        const wz = sinA * reach + cosA * side;
+        const wy = sy + Math.abs(u) * 0.03;
 
-        const shade = Math.min(1, 0.30 + v * 0.55 + (1 - Math.abs(u)) * 0.25);
-        plotPoint(wx, wy, wz, 0, 1, 0, shade, v, 0, 2);
+        const shade = 0.35 + v * 0.55 + (1 - Math.abs(u)) * 0.2;
+        const rG = Math.min(255, (15 + shade * 55) | 0);
+        const gG = Math.min(255, (55 + shade * 155) | 0);
+        const bG = Math.min(255, (40 + shade * 95) | 0);
+        putPixel(wx, wy, wz, rG, gG, bG);
       }
     }
   }
 
-  // Аккуратный короткий стебель вниз от чашечки
-  for (let st = 0; st <= 32; st++) {
-    const v = st / 32;
-    const sy = baseCupY + 0.04 + v * 0.46;
+  // Стебель вниз от чашечки
+  for (let st = 0; st <= 22; st++) {
+    const v = st / 22;
+    const sy = cupBottomY + 0.02 + v * 0.45;
     const curveX = Math.sin(v * 2.2) * 0.04;
-    const radius = 0.045 * (1 - v * 0.25);
-    for (let a = 0; a < 14; a++) {
-      const ang = (a / 14) * Math.PI * 2;
-      const wx = curveX + Math.cos(ang) * radius;
-      const wz = Math.sin(ang) * radius;
-      const light = 0.35 + 0.65 * Math.max(0, Math.cos(ang - yaw - 0.5));
-      plotPoint(wx, sy, wz, 0, 0, 0, light * (1 - v * 0.35), 0, 0, 2);
+    const rad = 0.044 * (1 - v * 0.2);
+    for (let a = 0; a < 10; a++) {
+      const ang = (a / 10) * Math.PI * 2 + yaw;
+      const wx = curveX + Math.cos(ang) * rad;
+      const wz = Math.sin(ang) * rad;
+      const light = 0.35 + 0.65 * Math.max(0, Math.cos(ang - 0.5));
+      const fade = 1 - v * 0.35;
+      putPixel(wx, sy, wz, (18 * light * fade) | 0, (145 * light * fade) | 0, (95 * light * fade) | 0);
     }
   }
 
-  // Б) ОТРИСОВКА САМОЙ 3D-РОЗЫ
-  const rSteps = 128;
-  const thetaSteps = 660;
-  const maxTheta = 18.0 * Math.PI;
-  const eps = 0.0035;
+  // Б) 26 ОБЪЁМНЫХ, МНОГОЦВЕТНЫХ ЛЕПЕСТКОВ РОЗЫ
+  const uSteps = 26;
+  const vSteps = 30;
 
-  for (let i = 1; i <= rSteps; i++) {
-    const r = i / rSteps;
-    for (let j = 0; j < thetaSteps; j++) {
-      const theta = (j / thetaSteps) * maxTheta;
-      const thetaNorm = theta / maxTheta; // 0 = центр бутона, 1 = внешние лепестки
+  for (let pIdx = 0; pIdx < TOTAL_PETALS; pIdx++) {
+    const P = PETALS[pIdx];
 
-      const p = evalTrueRose(r, theta, thetaNorm, open);
-      const pr = evalTrueRose(r + eps, theta, thetaNorm, open);
-      const pt = evalTrueRose(r, theta + eps, thetaNorm, open);
+    // Волновое распускание: внешние лепестки раскрываются шире и раньше, внутренние держат плотный бутон
+    const localOpen = Math.max(0, Math.min(1, open * (0.65 + 0.48 * P.frac)));
+    const targetTilt = 0.14 + Math.pow(P.frac, 1.05) * 1.18;
+    const tilt = 0.07 + targetTilt * localOpen;
 
-      const drx = pr.x - p.x, dry = pr.y - p.y, drz = pr.z - p.z;
-      const dtx = pt.x - p.x, dty = pt.y - p.y, dtz = pt.z - p.z;
+    const baseRadius = (0.04 + P.frac * 0.46) * (0.32 + 0.68 * open);
+    const baseY = (0.34 - (1 - P.frac) * 0.14) * (0.65 + 0.35 * open);
 
-      let nx = dry * dtz - drz * dty;
-      let ny = drz * dtx - drx * dtz;
-      let nz = drx * dty - dry * dtx;
+    const azimuth = P.angle + yaw;
+    const cosA = Math.cos(azimuth);
+    const sinA = Math.sin(azimuth);
 
-      const nLen = Math.hypot(nx, ny, nz) || 1;
-      nx /= nLen; ny /= nLen; nz /= nLen;
+    // Тёплое золотисто-коралловое свечение из сердца бутона (для внутренних слоёв)
+    const heartGlow = Math.max(0, 1 - P.frac / 0.48);
 
-      const nx1 = nx * cosY - nz * sinY;
-      const nz1 = nx * sinY + nz * cosY;
-      const ny2 = ny * cosP - nz1 * sinP;
-      const nz2 = ny * sinP + nz1 * cosP;
+    for (let iv = 0; iv <= vSteps; iv++) {
+      const v = iv / vSteps; // 0 = основание лепестка, 1 = верхний край
+      const roundProfile = Math.sin(Math.pow(v, 0.58) * Math.PI);
+      const halfWidth = roundProfile * P.width * (0.48 + 0.52 * open);
 
-      const dot = Math.abs(nx1 * lx + ny2 * ly + nz2 * lz);
-      const deepFold = Math.pow(r, 1.5);
-      const edgeGlow = r > 0.87 ? Math.pow((r - 0.87) / 0.13, 1.15) * 0.45 : 0;
-      const shade = Math.min(1, deepFold * (0.24 + dot * 0.76) + edgeGlow);
+      for (let iu = 0; iu <= uSteps; iu++) {
+        const u = (iu / uSteps) * 2 - 1; // от -1 до +1
 
-      plotPoint(p.x, p.y, p.z, nx1, ny2, nz2, shade, r, thetaNorm, 1);
+        const localX = u * halfWidth * 0.84;
+        const localH = v * P.height * (0.85 + 0.15 * open);
+
+        // Глубокая чашеобразная форма лепестка (пухлая лодочка) + мягкий отгиб края наружу
+        const cupDepth = (1 - u * u) * Math.sin(v * Math.PI) * 0.36;
+        const lipCurl = Math.pow(v, 2.7) * 0.24 * localOpen;
+
+        const rLocal = baseRadius + Math.sin(tilt) * localH + Math.cos(tilt) * (cupDepth - lipCurl);
+        const yLocal = baseY - Math.cos(tilt) * localH + Math.sin(tilt) * (cupDepth - lipCurl);
+
+        const wx = rLocal * sinA + localX * cosA;
+        const wz = rLocal * cosA - localX * sinA;
+        const wy = yLocal;
+
+        // Расчёт объёмного освещения
+        const nxLocal = u * 0.82;
+        const nyLocal = -Math.sin(tilt) + v * 0.38;
+        const nzLocal = Math.cos(tilt);
+
+        const nwx = nzLocal * sinA + nxLocal * cosA;
+        const nwz = nzLocal * cosA - nxLocal * sinA;
+        const nwy = nyLocal;
+
+        const ny2 = nwy * cosPitch - nwz * sinPitch;
+        const nz2 = nwy * sinPitch + nwz * cosPitch;
+
+        const lightDot = Math.max(0, nwx * lx + ny2 * ly + nz2 * lz);
+
+        // Глубокая тень у основания каждого лепестка + яркий перламутровый кант по краю
+        const cupShadow = Math.pow(v, 1.5);
+        const isRim = (v > 0.89) || (Math.abs(u) > 0.88 && v > 0.25);
+        const rimGlow = isRim ? 0.45 : 0;
+
+        const s = Math.min(1, cupShadow * (0.24 + lightDot * 0.76) + rimGlow);
+
+        // МНОГОЦВЕТНЫЙ ОБЪЁМНЫЙ ПЕРЕЛИВ:
+        // Глубина складок: тёмно-бордовый -> середины лепестков: насыщенный розовый / тёплый коралл в центре -> края: жемчужно-белый
+        let rCol, gCol, bCol;
+        if (s < 0.42) {
+          const tCol = s / 0.42;
+          rCol = (42 + tCol * 168 + heartGlow * 35) | 0;
+          gCol = (8 + tCol * 52 + heartGlow * 28) | 0;
+          bCol = (26 + tCol * 84 - heartGlow * 12) | 0;
+        } else if (s < 0.78) {
+          const tCol = (s - 0.42) / 0.36;
+          rCol = (210 + tCol * 45) | 0;
+          gCol = (60 + tCol * 98 + heartGlow * 48) | 0;
+          bCol = (110 + tCol * 82 - heartGlow * 22) | 0;
+        } else {
+          const tCol = (s - 0.78) / 0.22;
+          rCol = 255;
+          gCol = (158 + tCol * 95 + heartGlow * 12) | 0;
+          bCol = (192 + tCol * 61 - heartGlow * 10) | 0;
+        }
+
+        putPixel(wx, wy, wz, Math.min(255, rCol), Math.min(255, gCol), Math.min(255, bCol));
+      }
     }
   }
 
-  // В) ОБЪЁМНАЯ ЦВЕТОВАЯ РАСКРАСКА СИМВОЛОВ ("для•самой•красивой•")
+  // В) БЫСТРАЯ ОТРИСОВКА БУКВ БЕЗ ТОРМОЗЯЩИХ ФИЛЬТРОВ (СТАБИЛЬНЫЕ 60 FPS)
   ctx.font = `bold ${FONT_SIZE.toFixed(1)}px "Courier New", monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   for (let y = 0; y < ROWS; y++) {
+    const rowOffset = y * COLS;
+    const py = (y + 0.5) * CELL_H;
     for (let x = 0; x < COLS; x++) {
-      const idx = y * COLS + x;
-      const pType = partTypeBuf[idx];
-      if (pType === 0) continue;
+      const idx = rowOffset + x;
+      if (zbuf[idx] < Infinity) {
+        const packed = colorBuf[idx];
+        const r = (packed >> 16) & 255;
+        const g = (packed >> 8) & 255;
+        const b = packed & 255;
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
 
-      const s = shadeBuf[idx];
-      const edge = rimBuf[idx];
-      const coreDist = spiralBuf[idx]; // 0 = центр бутона, 1 = крайние лепестки
-
-      let rCol, gCol, bCol;
-
-      if (pType === 2) {
-        // Изумрудно-зелёные чашелистики и стебель с золотистым бликом на кончиках
-        rCol = Math.floor(14 + s * 55 + edge * 25);
-        gCol = Math.floor(48 + s * 155);
-        bCol = Math.floor(36 + s * 95);
-        ctx.shadowBlur = 0;
-      } else {
-        // МНОГОСЛОЙНЫЙ ОБЪЁМНЫЙ ЦВЕТ РОЗЫ:
-        // 1. Внутреннее сердце бутона (coreDist < 0.38) светится тёплым кораллово-персиковым и золотым!
-        const heartGlow = Math.max(0, 1 - coreDist / 0.42);
-
-        if (s < 0.42) {
-          // Глубокие бархатные складки: тёмно-винный / сливовый оттенок для контраста
-          const tCol = s / 0.42;
-          rCol = Math.floor(38 + tCol * 165 + heartGlow * 35);
-          gCol = Math.floor(8 + tCol * 52 + heartGlow * 28);
-          bCol = Math.floor(28 + tCol * 88 - heartGlow * 12);
-        } else if (s < 0.78) {
-          // Средняя часть лепестков: переход от насыщенного розово-малинового к тёплому персиково-розовому в центре
-          const tCol = (s - 0.42) / 0.36;
-          rCol = Math.floor(203 + tCol * 52);
-          gCol = Math.floor(60 + tCol * 95 + heartGlow * 48);
-          bCol = Math.floor(116 + tCol * 78 - heartGlow * 24);
-        } else {
-          // Внешние закрученные края лепестков: сияющий жемчужно-кремовый и белый!
-          const tCol = (s - 0.78) / 0.22;
-          rCol = 255;
-          gCol = Math.floor(155 + tCol * 97 + heartGlow * 15);
-          bCol = Math.floor(194 + tCol * 58 - heartGlow * 10);
-        }
-
-        // Мягкое объёмное свечение по верхним краям лепестков
-        if (edge > 0.89 && s > 0.76) {
-          ctx.shadowBlur = 5;
-          ctx.shadowColor = heartGlow > 0.3
-            ? 'rgba(255, 200, 175, 0.6)'
-            : 'rgba(255, 220, 235, 0.55)';
-        } else {
-          ctx.shadowBlur = 0;
-        }
+        const ch = WORD[(x + y * 3) % WORD.length];
+        ctx.fillText(ch, (x + 0.5) * CELL_W, py);
       }
-
-      ctx.fillStyle = `rgb(${Math.min(255, rCol)}, ${Math.min(255, gCol)}, ${Math.min(255, bCol)})`;
-
-      const ch = WORD[(x + y * 3) % WORD.length];
-      ctx.fillText(ch, (x + 0.5) * CELL_W, (y + 0.5) * CELL_H);
     }
   }
-  ctx.shadowBlur = 0;
 
-  if (Math.floor(t * 60) % 4 === 0) {
+  if (Math.floor(t * 60) % 5 === 0) {
     renderEditorCode();
   }
 
@@ -757,7 +709,7 @@ function renderFlower() {
 }
 
 canvas.addEventListener('click', () => {
-  bloom = 0.02;
+  bloom = 0.04;
   missYouEl.classList.remove('visible');
   startContinuousMusic();
 });
