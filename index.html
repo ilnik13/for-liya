@@ -30,35 +30,38 @@
     z-index: 1;
   }
 
-  /* Кнопка музыки (исправлена, чтобы текст не обрезался) */
-  .music-btn {
+  /* Финальная надпись "я соскучился" */
+  .miss-you-text {
     position: fixed;
-    top: 16px;
-    right: 20px;
-    background: rgba(24, 24, 27, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    color: #f4f4f5;
-    padding: 8px 16px;
-    border-radius: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    bottom: 162px;
     font-family: 'Courier New', Courier, monospace;
-    font-size: 12px;
+    font-size: 22px;
+    font-weight: bold;
+    letter-spacing: 3px;
+    color: #ffffff;
+    text-shadow: 0 0 12px rgba(255, 255, 255, 0.85), 0 0 24px rgba(255, 215, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 1.8s ease, transform 1.8s ease;
+    z-index: 25;
     white-space: nowrap;
-    cursor: pointer;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    transition: all 0.25s ease;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    gap: 8px;
   }
-  .music-btn:hover {
-    border-color: #ffffff;
-    background: rgba(45, 45, 50, 0.95);
+
+  .miss-you-text.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    animation: softGlow 3s ease-in-out infinite alternate;
   }
-  .music-btn.playing {
-    border-color: #ffd000;
-    box-shadow: 0 0 18px rgba(255, 208, 0, 0.4);
+
+  @keyframes softGlow {
+    from {
+      text-shadow: 0 0 10px rgba(255, 255, 255, 0.75), 0 0 20px rgba(255, 204, 0, 0.35);
+    }
+    to {
+      text-shadow: 0 0 16px rgba(255, 255, 255, 1), 0 0 32px rgba(255, 204, 0, 0.7);
+    }
   }
 
   /* Окно кода внизу экрана (bloom.py — main()) */
@@ -143,16 +146,21 @@
   .fn { color: #60a5fa; }
   .str { color: #a7f3d0; }
   .num { color: #fde047; }
+
+  @media (max-width: 600px) {
+    .miss-you-text {
+      bottom: 148px;
+      font-size: 18px;
+      letter-spacing: 2px;
+    }
+  }
 </style>
 </head>
 <body>
 
-<button class="music-btn" id="musicBtn">
-  <span>♪</span>
-  <span id="musicText">Включить музыку</span>
-</button>
-
 <canvas id="flowerCanvas" title="Нажмите, чтобы распустить бутон заново"></canvas>
+
+<div class="miss-you-text" id="missYouText">я соскучился</div>
 
 <div class="editor-window" id="editorWin">
   <div class="editor-header">
@@ -170,9 +178,9 @@
 </div>
 
 <script>
-// === 1. НЕЖНАЯ ФОНОВАЯ МЕЛОДИЯ ===
+// === 1. ПОСТОЯННАЯ ФОНОВАЯ МЕЛОДИЯ БЕЗ КНОПКИ ===
 let audioCtx = null;
-let isPlaying = false;
+let musicStarted = false;
 let melodyTimer = null;
 
 const notes = [
@@ -184,7 +192,7 @@ const notes = [
 let noteIdx = 0;
 
 function playTone(freq) {
-  if (!audioCtx) return;
+  if (!audioCtx || audioCtx.state !== 'running') return;
   const now = audioCtx.currentTime;
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
@@ -203,38 +211,39 @@ function playTone(freq) {
   osc.stop(now + 1.95);
 }
 
-function toggleMusic() {
-  const btn = document.getElementById('musicBtn');
-  const text = document.getElementById('musicText');
-
-  if (!isPlaying) {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function startContinuousMusic() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
     }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume();
-    }
-    isPlaying = true;
-    btn.classList.add('playing');
-    text.textContent = 'Музыка играет';
+  }
+  if (!audioCtx) return;
 
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+  }
+
+  if (!musicStarted && audioCtx.state === 'running') {
+    musicStarted = true;
     playTone(notes[noteIdx]);
     noteIdx = (noteIdx + 1) % notes.length;
     melodyTimer = setInterval(() => {
       playTone(notes[noteIdx]);
       noteIdx = (noteIdx + 1) % notes.length;
     }, 680);
-  } else {
-    isPlaying = false;
-    btn.classList.remove('playing');
-    text.textContent = 'Включить музыку';
-    clearInterval(melodyTimer);
   }
 }
 
-document.getElementById('musicBtn').addEventListener('click', (e) => {
-  e.stopPropagation();
-  toggleMusic();
+// Попытка запустить сразу при открытии страницы
+window.addEventListener('load', startContinuousMusic);
+startContinuousMusic();
+
+// Мгновенный запуск при любом первом касании/клике/нажатии, если браузер блокировал автозвук
+['click', 'touchstart', 'pointerdown', 'keydown'].forEach((evt) => {
+  window.addEventListener(evt, () => {
+    startContinuousMusic();
+  }, { passive: true });
 });
 
 // === 2. ОКНО КОДА ===
@@ -248,7 +257,7 @@ const codeLinesData = [
   '    ch = WORD[(x + y * <span class="num">3</span>) % <span class="fn">len</span>(WORD)]',
   '    screen.<span class="fn">put</span>(x, y, ch, <span class="fn">white</span>(shade(n)))',
   'sparks.<span class="fn">emit</span>(color=<span class="str">"fire_gold"</span>, swirls=<span class="str">"bold"</span>)',
-  'WORD = <span class="str">"для•самой•красивой•"</span>'
+  '<span class="fn">print</span>(<span class="str">"я соскучился ♥"</span>)'
 ];
 
 let codeTick = 0;
@@ -274,6 +283,7 @@ function renderEditorCode() {
 // === 3. ЖЁЛТЫЕ ОГНЕННЫЕ ИСКОРКИ И БОЛЬШИЕ ЗАВИТУШКИ ===
 const canvas = document.getElementById('flowerCanvas');
 const ctx = canvas.getContext('2d');
+const missYouEl = document.getElementById('missYouText');
 
 let COLS = 70;
 let ROWS = 75;
@@ -283,13 +293,12 @@ let FONT_SIZE = 9.4;
 let zbuf = new Float32Array(COLS * ROWS);
 let shadeBuf = new Float32Array(COLS * ROWS);
 
-// Огненные жёлто-золотые искорки
 const fireSparks = [];
 const fireColors = [
-  '#fff799', // ярко-жёлтое ядро искры
-  '#ffe033', // насыщенный жёлтый огонь
-  '#ffbb00', // золотисто-янтарный
-  '#ff8800'  // тёплый оранжевый отблеск
+  '#fff799',
+  '#ffe033',
+  '#ffbb00',
+  '#ff8800'
 ];
 
 function createSpark(initial = false) {
@@ -322,7 +331,6 @@ function drawFireSparks(time) {
     s.y -= s.vy;
     s.x += s.vx + Math.sin(time * 2.5 + s.phase) * 0.45;
 
-    // Мерцание как у живого огня
     const flicker = 0.45 + 0.55 * Math.sin(time * 12 * s.flickerSpeed * 10 + s.phase);
     let edgeFade = 1;
     if (s.y < 60) edgeFade = Math.max(0, s.y / 60);
@@ -339,7 +347,6 @@ function drawFireSparks(time) {
     ctx.shadowColor = '#ffaa00';
 
     if (s.isStar) {
-      // Маленькая четырёхлучевая огненная искра
       const r = s.size * 2.1;
       ctx.beginPath();
       ctx.moveTo(s.x, s.y - r);
@@ -353,7 +360,6 @@ function drawFireSparks(time) {
       ctx.closePath();
       ctx.fill();
     } else {
-      // Светящийся уголёк
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
       ctx.fill();
@@ -362,10 +368,8 @@ function drawFireSparks(time) {
   ctx.restore();
 }
 
-// Большие, толстые, красивые завитушки строго СБОКУ от цветка (не перекрываются им)
 function drawBigSideSwirls(centerX, centerY, flowerRadiusPx, open, time) {
   const w = window.innerWidth;
-  // Начинаем завитушку строго за внешним краем лепестков (+12px отступ)
   const startOffset = flowerRadiusPx + 12;
   const availSideSpace = Math.max(45, (w * 0.5) - startOffset - 10);
   const scale = Math.min(1.35, Math.max(0.55, availSideSpace / 115));
@@ -382,7 +386,7 @@ function drawBigSideSwirls(centerX, centerY, flowerRadiusPx, open, time) {
     const steps = Math.floor(85 * open);
     if (steps < 3) return;
 
-    // 1. ВЕРХНИЙ БОЛЬШОЙ ТОЛСТЫЙ ЗАВИТОК
+    // 1. Верхний большой толстый завиток
     ctx.beginPath();
     for (let i = 0; i <= steps; i++) {
       const p = i / 85;
@@ -399,7 +403,7 @@ function drawBigSideSwirls(centerX, centerY, flowerRadiusPx, open, time) {
     ctx.shadowColor = 'rgba(255, 255, 255, 0.55)';
     ctx.stroke();
 
-    // Внутренняя тонкая параллельная линия для каллиграфического объёма
+    // Внутренняя параллельная линия
     ctx.beginPath();
     for (let i = 0; i <= steps; i++) {
       const p = i / 85;
@@ -414,7 +418,7 @@ function drawBigSideSwirls(centerX, centerY, flowerRadiusPx, open, time) {
     ctx.lineWidth = 1.5 * Math.max(0.75, scale);
     ctx.stroke();
 
-    // 2. НИЖНИЙ БОЛЬШОЙ ТОЛСТЫЙ ЗАВИТОК
+    // 2. Нижний большой толстый завиток
     ctx.beginPath();
     for (let i = 0; i <= steps; i++) {
       const p = i / 85;
@@ -429,7 +433,7 @@ function drawBigSideSwirls(centerX, centerY, flowerRadiusPx, open, time) {
     ctx.lineWidth = 3.0 * Math.max(0.75, scale);
     ctx.stroke();
 
-    // 3. ЦЕНТРАЛЬНЫЙ УСИК С СЕРДЕЧКОМ НА КОНЦЕ
+    // 3. Центральный усик с сердечком на конце
     if (open > 0.35) {
       const progress = Math.min(1, (open - 0.35) / 0.65);
       const tipX = baseX + dir * (82 * scale * progress);
@@ -447,7 +451,6 @@ function drawBigSideSwirls(centerX, centerY, flowerRadiusPx, open, time) {
       ctx.lineWidth = 2.0 * Math.max(0.75, scale);
       ctx.stroke();
 
-      // Яркое сердечко на конце завитушки
       ctx.fillStyle = `rgba(255, 255, 255, ${0.9 * progress})`;
       ctx.shadowBlur = 10;
       ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
@@ -461,7 +464,7 @@ function drawBigSideSwirls(centerX, centerY, flowerRadiusPx, open, time) {
   ctx.restore();
 }
 
-// === 4. НАСТРОЙКА СЕТКИ ДЛЯ МАКСИМАЛЬНОЙ ЧЁТКОСТИ И ПОЛНОГО ПОМЕЩЕНИЯ НА ЭКРАН ===
+// === 4. НАСТРОЙКА СЕТКИ И ПОЛНОЕ ПОМЕЩЕНИЕ НА ЭКРАН ===
 function resizeCanvas() {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -474,15 +477,13 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const editorHeight = document.getElementById('editorWin').offsetHeight || 135;
-  const availH = Math.max(260, h - editorHeight - 18);
+  const availH = Math.max(240, h - editorHeight - 48);
 
   if (w < 600) {
-    // На телефоне делаем сетку плотнее (66 букв в ширину) для высокой чёткости
     CELL_W = w / 66;
     CELL_H = CELL_W * 1.26;
     FONT_SIZE = CELL_W * 1.24;
   } else {
-    // На компьютере более мелкий шаг = гораздо более чёткие контуры лепестков
     CELL_W = 7.4;
     CELL_H = 9.4;
     FONT_SIZE = 9.4;
@@ -519,7 +520,7 @@ function renderFlower() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const editorHeight = document.getElementById('editorWin').offsetHeight || 135;
-  const availH = Math.max(260, h - editorHeight - 18);
+  const availH = Math.max(240, h - editorHeight - 48);
 
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, w, h);
@@ -530,23 +531,23 @@ function renderFlower() {
   const open = 1 - Math.pow(1 - Math.min(bloom, 1), 3);
   t += 0.014;
 
-  // Оптимальный масштаб, чтобы цветок был большим, НЕ обрезался снизу и оставлял место по бокам для завитушек
-  const maxAllowedByHeight = availH * 0.76;
-  const maxAllowedByWidth = w < 600 ? w * 0.66 : w * 0.52;
+  if (open > 0.88) {
+    missYouEl.classList.add('visible');
+  } else {
+    missYouEl.classList.remove('visible');
+  }
+
+  const maxAllowedByHeight = availH * 0.75;
+  const maxAllowedByWidth = w < 600 ? w * 0.66 : w * 0.50;
   const targetSizePx = Math.min(maxAllowedByHeight, maxAllowedByWidth);
-  const pixelScale = targetSizePx * 1.22;
+  const pixelScale = targetSizePx * 1.20;
 
-  // Подняли центр чуть выше (0.49 вместо 0.56), чтобы нижние лепестки не обрезались у окна кода!
   const centerX = w * 0.5;
-  const centerY = availH * 0.49;
+  const centerY = availH * 0.48;
 
-  // Визуальный радиус бутона с учётом раскрытия (чтобы завитушки начинались строго снаружи)
   const currentFlowerRadius = (targetSizePx * 0.52) * (0.42 + 0.58 * open);
 
-  // 1. Рисуем жёлтые огненные искорки по всему экрану
   drawFireSparks(t);
-
-  // 2. Рисуем большие толстые завитушки строго по бокам от цветка
   drawBigSideSwirls(centerX, centerY, currentFlowerRadius, open, t);
 
   zbuf.fill(Infinity);
@@ -559,7 +560,6 @@ function renderFlower() {
 
   const lx = 0.36, ly = -0.74, lz = -0.56;
 
-  // Увеличенная плотность точек (42x48) для идеальной чёткости каждого лепестка
   const uSteps = 42;
   const vSteps = 48;
 
@@ -629,11 +629,8 @@ function renderFlower() {
             const nz2 = nwy * sinPitch + nwz * cosPitch;
 
             const lightDot = Math.max(0, nwx * lx + ny2 * ly + nz2 * lz);
-
-            // Глубокая тёмная тень в основании каждого лепестка, чтобы соседние лепестки не сливались
             const cupShadow = Math.pow(v, 1.75);
 
-            // Чёткий ярко-белый контур по верхнему и боковым краям лепестка
             const isRim = (v > 0.89) || (Math.abs(u) > 0.88 && v > 0.22);
             const rimGlow = isRim ? 0.55 : 0;
 
@@ -645,7 +642,6 @@ function renderFlower() {
     }
   }
 
-  // Отрисовка чётких белых букв
   ctx.font = `bold ${FONT_SIZE.toFixed(1)}px "Courier New", monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -656,7 +652,6 @@ function renderFlower() {
       if (zbuf[idx] < Infinity) {
         const s = shadeBuf[idx];
 
-        // Высокий контраст: глубокий чёрно-серый в складках (#0e0e0e) и ослепительно белый (#ffffff) на краях
         const val = Math.floor(14 + Math.pow(s, 1.18) * 241);
         ctx.fillStyle = `rgb(${val}, ${val}, ${val})`;
 
@@ -683,9 +678,8 @@ function renderFlower() {
 
 canvas.addEventListener('click', () => {
   bloom = 0.05;
-  if (!isPlaying) {
-    toggleMusic();
-  }
+  missYouEl.classList.remove('visible');
+  startContinuousMusic();
 });
 
 renderEditorCode();
