@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Для самой красивой</title>
 <style>
   * {
@@ -12,39 +12,31 @@
   }
   body {
     background-color: #000000;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
+    width: 100vw;
+    height: 100vh;
     overflow: hidden;
     font-family: 'Courier New', Courier, monospace;
     color: #ffffff;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .canvas-wrap {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    padding-bottom: 165px;
-  }
-
-  canvas {
+  #flowerCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
     display: block;
-    max-width: 100%;
-    max-height: calc(100vh - 175px);
     cursor: pointer;
+    z-index: 1;
   }
 
   /* Кнопка музыки */
   .music-btn {
     position: fixed;
-    top: 16px;
-    right: 16px;
-    background: rgba(24, 24, 27, 0.85);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+    top: 14px;
+    right: 14px;
+    background: rgba(24, 24, 27, 0.82);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     color: #f4f4f5;
     padding: 8px 14px;
     border-radius: 20px;
@@ -52,6 +44,7 @@
     font-size: 12px;
     cursor: pointer;
     backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     transition: all 0.25s ease;
     z-index: 30;
     display: flex;
@@ -64,18 +57,18 @@
   }
   .music-btn.playing {
     border-color: #ffffff;
-    box-shadow: 0 0 15px rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 18px rgba(255, 255, 255, 0.45);
   }
 
-  /* Окно кода точь-в-точь как на скриншоте */
+  /* Окно кода внизу экрана (bloom.py — main()) */
   .editor-window {
     position: fixed;
-    bottom: 22px;
+    bottom: 14px;
     left: 50%;
     transform: translateX(-50%);
     width: 460px;
-    max-width: calc(100vw - 24px);
-    background: #141416;
+    max-width: calc(100vw - 20px);
+    background: rgba(20, 20, 22, 0.94);
     border: 1px solid #27272a;
     border-radius: 10px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.95);
@@ -85,19 +78,19 @@
 
   .editor-header {
     background: #1b1b1e;
-    padding: 9px 14px;
+    padding: 7px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     border-bottom: 1px solid #262629;
-    font-size: 12px;
+    font-size: 11.5px;
     color: #a1a1aa;
   }
 
   .editor-left {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   .dots {
@@ -105,8 +98,8 @@
     gap: 6px;
   }
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
   }
   .dot.red { background: #ff5f56; }
@@ -115,28 +108,27 @@
 
   .editor-close {
     color: #71717a;
-    font-size: 15px;
+    font-size: 14px;
   }
 
   .editor-body {
-    padding: 10px 0;
-    font-size: 12px;
-    line-height: 1.55;
+    padding: 7px 0;
+    font-size: 11px;
+    line-height: 1.48;
     color: #e4e4e7;
   }
 
   .code-row {
     display: flex;
-    padding: 0 14px;
+    padding: 0 12px;
   }
   .code-row.active {
     background: rgba(255, 255, 255, 0.06);
   }
 
   .line-num {
-    width: 28px;
+    width: 24px;
     color: #52525b;
-    user-select: none;
     flex-shrink: 0;
   }
 
@@ -150,18 +142,6 @@
   .fn { color: #60a5fa; }
   .str { color: #a7f3d0; }
   .num { color: #fde047; }
-
-  @media (max-width: 500px) {
-    .canvas-wrap {
-      padding-bottom: 150px;
-    }
-    .editor-window {
-      bottom: 14px;
-    }
-    .editor-body {
-      font-size: 11px;
-    }
-  }
 </style>
 </head>
 <body>
@@ -171,11 +151,9 @@
   <span id="musicText">Включить музыку</span>
 </button>
 
-<div class="canvas-wrap">
-  <canvas id="flowerCanvas" title="Нажмите на цветок, чтобы распустить заново"></canvas>
-</div>
+<canvas id="flowerCanvas" title="Нажмите, чтобы распустить бутон заново"></canvas>
 
-<div class="editor-window">
+<div class="editor-window" id="editorWin">
   <div class="editor-header">
     <div class="editor-left">
       <div class="dots">
@@ -258,7 +236,7 @@ document.getElementById('musicBtn').addEventListener('click', (e) => {
   toggleMusic();
 });
 
-// === 2. ОКНО КОДА КАК НА СКРИНШОТЕ ===
+// === 2. ОКНО КОДА ===
 const codeContainer = document.getElementById('codeContainer');
 const WORD = "для•самой•красивой•";
 
@@ -268,7 +246,7 @@ const codeLinesData = [
   '    zbuf[y][x] = depth',
   '    ch = WORD[(x + y * <span class="num">3</span>) % <span class="fn">len</span>(WORD)]',
   '    screen.<span class="fn">put</span>(x, y, ch, <span class="fn">white</span>(shade(n)))',
-  'bloom = <span class="fn">unfold_peony</span>(t, petals=<span class="num">28</span>)',
+  'bloom = <span class="fn">unfold_rose</span>(t, petals=<span class="num">38</span>)',
   'WORD = <span class="str">"для•самой•красивой•"</span>'
 ];
 
@@ -292,136 +270,179 @@ function renderEditorCode() {
   codeContainer.innerHTML = html;
 }
 
-// === 3. ТОЧНАЯ 3D-МОДЕЛЬ ПИОНА/РОЗЫ КАК НА СКРИНШОТЕ ===
+// === 3. ПЫШНАЯ, КРУПНАЯ И ЧЁТКАЯ ПИОНОВИДНАЯ РОЗА ===
 const canvas = document.getElementById('flowerCanvas');
 const ctx = canvas.getContext('2d');
 
-// Плотная символьная сетка как на скриншоте
-const COLS = 74;
-const ROWS = 58;
-const CELL_W = 8.0;
-const CELL_H = 10.2;
+let COLS = 60;
+let ROWS = 70;
+let CELL_W = 6.5;
+let CELL_H = 8.4;
+let FONT_SIZE = 8.5;
+let zbuf = new Float32Array(COLS * ROWS);
+let shadeBuf = new Float32Array(COLS * ROWS);
 
-canvas.width = Math.round(COLS * CELL_W);
-canvas.height = Math.round(ROWS * CELL_H);
+// Адаптация сетки под экран телефона или компьютера с учётом четкости Retina/AMOLED
+function resizeCanvas() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
-// Генерируем 32 объёмных чашеобразных лепестка по спирали Фибоначчи (золотой угол),
-// чтобы получилась пышная форма пиона с глубокими тенями, как на твоём скриншоте
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const editorHeight = document.getElementById('editorWin').offsetHeight || 135;
+  const availH = Math.max(250, h - editorHeight - 16);
+
+  if (w < 600) {
+    // На телефоне делаем сетку ~58 букв в ширину, чтобы слова читались чётко и крупно
+    CELL_W = w / 58;
+    CELL_H = CELL_W * 1.28;
+    FONT_SIZE = CELL_W * 1.26;
+  } else {
+    // На компьютере
+    CELL_W = 8.6;
+    CELL_H = 11.0;
+    FONT_SIZE = 10.8;
+  }
+
+  COLS = Math.floor(w / CELL_W);
+  ROWS = Math.floor(availH / CELL_H);
+  zbuf = new Float32Array(COLS * ROWS);
+  shadeBuf = new Float32Array(COLS * ROWS);
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+// Генерируем 38 широких, пухлых лепестков по спирали Фибоначчи
+// чтобы цветок был максимально пышным и без пустых дыр
 const PETALS = [];
-const TOTAL_PETALS = 32;
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // ~2.39996 рад
+const TOTAL_PETALS = 38;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // 2.39996 рад
 
 for (let i = 0; i < TOTAL_PETALS; i++) {
-  const frac = i / (TOTAL_PETALS - 1); // 0 = самый центр бутона, 1 = внешние широкие лепестки
+  const frac = i / (TOTAL_PETALS - 1); // 0 = центр бутона, 1 = самые широкие внешние лепестки
   PETALS.push({
     frac: frac,
-    baseAngle: i * GOLDEN_ANGLE,
-    // Внутренние лепестки выше и уже, внешние — шире и раскрываются в стороны
-    widthScale: 0.42 + 0.68 * Math.pow(frac, 0.7),
-    heightScale: 0.65 + 0.45 * Math.sin(frac * Math.PI * 0.85),
-    curl: 0.35 + 0.55 * frac
+    angle: i * GOLDEN_ANGLE,
+    // Внутренние лепестки плотно обнимают центр, внешние — широкие и пышные
+    width: 0.58 + 0.88 * Math.pow(frac, 0.65),
+    height: 0.78 + 0.52 * Math.sin(frac * Math.PI * 0.82),
+    rufflePhase: i * 1.7
   });
 }
 
-let bloom = 0.05; // старт с закрытого бутона
+let bloom = 0.05;
 let t = 0;
 
 function renderFlower() {
-  ctx.fillStyle = '#000000';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const editorHeight = document.getElementById('editorWin').offsetHeight || 135;
+  const availH = Math.max(250, h - editorHeight - 16);
 
-  // Плавное распускание из бутона
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, w, h);
+
+  // Плавное распускание из закрытого бутона
   if (bloom < 1) {
-    bloom += 0.004;
+    bloom += 0.0038;
   }
   const open = 1 - Math.pow(1 - Math.min(bloom, 1), 3);
-  t += 0.016;
+  t += 0.014;
 
-  const size = COLS * ROWS;
-  const zbuf = new Float32Array(size);
-  const shadeBuf = new Float32Array(size);
   zbuf.fill(Infinity);
 
-  // Плавное вращение вокруг вертикальной оси (как yaw = t * 0.45 на скриншоте)
-  const yaw = t * 0.45;
-  // Лёгкий наклон вперёд, чтобы были видны и верхние лепестки, и чаша снизу
-  const pitch = 0.48;
+  // Плавное вращение цветка
+  const yaw = t * 0.36;
+  // Красивый ракурс чуть сверху-спереди (видно и пышную чашу, и закрученную серединку)
+  const pitch = 0.54;
 
   const cosPitch = Math.cos(pitch);
   const sinPitch = Math.sin(pitch);
 
-  // Направление света (спереди-сверху-справа)
-  const lx = 0.42, ly = -0.68, lz = -0.60;
+  // Источник света сверху-спереди-справа
+  const lx = 0.36, ly = -0.74, lz = -0.56;
 
-  const scale = 23.5;
-  const centerX = COLS / 2;
-  const centerY = ROWS * 0.53;
+  // Автоматический масштаб: цветок занимает 88% ширины телефона или 82% высоты экрана
+  const targetSizePx = Math.min(w * 0.90, availH * 0.85);
+  const pixelScale = targetSizePx * 1.32;
 
-  // Отрисовываем каждый из 32 чашеобразных лепестков в 3D
+  const centerX = w * 0.5;
+  const centerY = availH * 0.56;
+
   for (let pIdx = 0; pIdx < TOTAL_PETALS; pIdx++) {
     const P = PETALS[pIdx];
 
-    // Угол наклона лепестка наружу: в бутоне все лепестки прижаты вверх, при раскрытии внешние отгибаются
-    const maxTilt = 0.12 + Math.pow(P.frac, 1.15) * 1.18;
-    const tilt = 0.08 + maxTilt * open;
+    // Угол раскрытия лепестка: в бутоне все прижаты вверх, при раскрытии внешние пышно отгибаются
+    const targetTilt = 0.14 + Math.pow(P.frac, 1.08) * 1.16;
+    const tilt = 0.08 + targetTilt * open;
 
     // Смещение основания лепестка от центра
-    const baseRadius = (0.06 + P.frac * 0.44) * (0.35 + 0.65 * open);
-    const baseY = (P.frac * 0.32 - 0.15) * (0.5 + 0.5 * open);
+    const baseRadius = (0.04 + P.frac * 0.46) * (0.32 + 0.68 * open);
+    const baseY = (P.frac * 0.28 - 0.18) * (0.45 + 0.55 * open);
 
-    const azimuth = P.baseAngle + yaw;
+    const azimuth = P.angle + yaw;
     const cosA = Math.cos(azimuth);
     const sinA = Math.sin(azimuth);
 
-    // Сетка точек (u, v) по поверхности одного лепестка
-    const uSteps = 22;
-    const vSteps = 26;
+    const uSteps = 34;
+    const vSteps = 40;
 
     for (let iv = 0; iv <= vSteps; iv++) {
       const v = iv / vSteps; // 0 = основание лепестка, 1 = верхний край
 
-      // Форма лепестка пиона: узкий у основания, округлый и широкий в верхней части
-      const halfWidth = Math.sin(Math.pow(v, 0.65) * Math.PI) * P.widthScale * (0.55 + 0.45 * open);
+      // Широкий округлый профиль лепестка (пухлый в середине и сверху)
+      const roundProfile = Math.sin(Math.pow(v, 0.58) * Math.PI);
+      const halfWidth = roundProfile * P.width * (0.48 + 0.52 * open);
 
       for (let iu = 0; iu <= uSteps; iu++) {
-        const u = (iu / uSteps) * 2 - 1; // от -1 (левый край) до +1 (правый край)
+        const u = (iu / uSteps) * 2 - 1; // от -1 до +1
 
-        // Локальные координаты лепестка в форме ложки/чаши
-        const localX = u * halfWidth * 0.72;
-        const localH = v * P.heightScale * 1.05;
+        // Лёгкая живая волнистость по верхнему краю лепестка
+        const ruffle = Math.sin(u * 3.5 + P.rufflePhase) * 0.045 * Math.pow(v, 1.5) * open;
 
-        // Изгиб чаши: лепесток вогнут внутрь по ширине (u^2) и слегка загнут по высоте
-        const cupDepth = (1 - u * u) * Math.sin(v * Math.PI) * 0.28 * P.curl;
-        const topCurl = Math.pow(v, 2.4) * 0.18 * open;
+        const localX = u * halfWidth * 0.82;
+        const localH = (v + ruffle) * P.height * (0.82 + 0.18 * open);
 
-        // Наклон лепестка на угол tilt
-        const rLocal = baseRadius + Math.sin(tilt) * localH + Math.cos(tilt) * (cupDepth - topCurl);
-        const yLocal = baseY - Math.cos(tilt) * localH + Math.sin(tilt) * (cupDepth - topCurl);
+        // Глубокая чашеобразная вогнутость (лепесток как пухлая лодочка)
+        const cupDepth = (1 - u * u) * Math.sin(v * Math.PI) * 0.34;
+        // Мягкий отгиб края лепестка наружу
+        const lipCurl = Math.pow(v, 2.6) * 0.22 * open;
 
-        // Поворот лепестка вокруг оси цветка на угол azimuth
+        const rLocal = baseRadius + Math.sin(tilt) * localH + Math.cos(tilt) * (cupDepth - lipCurl);
+        const yLocal = baseY - Math.cos(tilt) * localH + Math.sin(tilt) * (cupDepth - lipCurl);
+
         const wx = rLocal * sinA + localX * cosA;
         const wz = rLocal * cosA - localX * sinA;
         const wy = yLocal;
 
-        // Наклон всей сцены на pitch
         const y2 = wy * cosPitch - wz * sinPitch;
         const z2 = wy * sinPitch + wz * cosPitch;
         const x2 = wx;
 
-        // Перспективная проекция на сетку символов
-        const camDist = 3.4;
+        const camDist = 4.4;
         const invZ = 1 / (z2 + camDist);
-        const sx = Math.round(centerX + x2 * scale * invZ * 2.15);
-        const sy = Math.round(centerY + y2 * scale * invZ * 1.72);
 
-        if (sx >= 0 && sx < COLS && sy >= 0 && sy < ROWS) {
-          const idx = sy * COLS + sx;
+        // Переводим в координаты сетки символов
+        const px = centerX + x2 * pixelScale * invZ;
+        const py = centerY + y2 * pixelScale * invZ * 0.88;
+
+        const gx = Math.floor(px / CELL_W);
+        const gy = Math.floor(py / CELL_H);
+
+        if (gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS) {
+          const idx = gy * COLS + gx;
           if (z2 < zbuf[idx]) {
             zbuf[idx] = z2;
 
-            // Расчёт нормали для объёмных теней
-            const nxLocal = u * 0.75;
-            const nyLocal = -Math.sin(tilt) + v * 0.4;
+            // Расчёт объёмного света и глубоких теней между лепестками
+            const nxLocal = u * 0.82;
+            const nyLocal = -Math.sin(tilt) + v * 0.38;
             const nzLocal = Math.cos(tilt);
 
             const nwx = nzLocal * sinA + nxLocal * cosA;
@@ -433,11 +454,14 @@ function renderFlower() {
 
             const lightDot = Math.max(0, nwx * lx + ny2 * ly + nz2 * lz);
 
-            // Глубокая тень у основания лепестка (v -> 0) и яркий белый свет по верхнему краю (v -> 1)
-            const depthShadow = Math.pow(v, 1.45);
-            const rimHighlight = (v > 0.86 || Math.abs(u) > 0.88) ? 0.32 : 0;
+            // Глубокая тёмная тень в глубине чаши (v -> 0), чтобы слои не сливались
+            const cupShadow = Math.pow(v, 1.55);
 
-            const shade = Math.min(1, depthShadow * (0.25 + lightDot * 0.75) + rimHighlight);
+            // Яркий чисто-белый кант по краю каждого лепестка для максимальной пышности
+            const isRim = (v > 0.88) || (Math.abs(u) > 0.87 && v > 0.25);
+            const rimGlow = isRim ? 0.46 : 0;
+
+            const shade = Math.min(1, cupShadow * (0.24 + lightDot * 0.76) + rimGlow);
             shadeBuf[idx] = shade;
           }
         }
@@ -445,8 +469,8 @@ function renderFlower() {
     }
   }
 
-  // Отрисовка символов текста "для•самой•красивой•"
-  ctx.font = 'bold 9.5px "Courier New", monospace';
+  // Отрисовка чётких белых букв
+  ctx.font = `bold ${FONT_SIZE.toFixed(1)}px "Courier New", monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -456,17 +480,24 @@ function renderFlower() {
       if (zbuf[idx] < Infinity) {
         const s = shadeBuf[idx];
 
-        // Чисто белая палитра с глубокими тёмно-серыми тенями в складках, как на скриншоте
-        // В глубине почти чёрный (#181818), на краях лепестков ослепительно белый (#ffffff)
-        const val = Math.floor(24 + Math.pow(s, 1.15) * 231);
+        // Чисто белая палитра с контрастными тенями
+        const val = Math.floor(20 + Math.pow(s, 1.08) * 235);
         ctx.fillStyle = `rgb(${val}, ${val}, ${val})`;
 
-        // Формула выбора буквы точь-в-точь из кода на твоём скриншоте:
+        // Лёгкое сияние на самых ярких белых краях лепестков
+        if (s > 0.85) {
+          ctx.shadowBlur = 4;
+          ctx.shadowColor = 'rgba(255, 255, 255, 0.45)';
+        } else {
+          ctx.shadowBlur = 0;
+        }
+
         const ch = WORD[(x + y * 3) % WORD.length];
         ctx.fillText(ch, (x + 0.5) * CELL_W, (y + 0.5) * CELL_H);
       }
     }
   }
+  ctx.shadowBlur = 0;
 
   if (Math.floor(t * 60) % 4 === 0) {
     renderEditorCode();
@@ -475,7 +506,7 @@ function renderFlower() {
   requestAnimationFrame(renderFlower);
 }
 
-// Перезапуск анимации по клику
+// Перезапуск распускания по тапу/клику
 canvas.addEventListener('click', () => {
   bloom = 0.05;
   if (!isPlaying) {
