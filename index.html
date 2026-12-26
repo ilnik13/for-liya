@@ -1,223 +1,343 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ты самая красивая ❤️</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #09060a;
-      color: #ff7ab8;
-      font-family: "Courier New", Courier, monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      overflow: hidden;
-      user-select: none;
-      -webkit-user-select: none;
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Синий цветок</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+  body {
+    background-color: #040814;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: 'Courier New', Courier, monospace;
+    color: #b3e0ff;
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100vh;
+    cursor: pointer;
+  }
+
+  /* Окно с бегущим кодом */
+  .code-window {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    width: 340px;
+    max-width: calc(100vw - 40px);
+    height: 190px;
+    background: rgba(6, 15, 38, 0.85);
+    border: 1px solid #1d5fd6;
+    border-radius: 8px;
+    box-shadow: 0 0 20px rgba(29, 95, 214, 0.35);
+    backdrop-filter: blur(6px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 10;
+  }
+
+  .window-header {
+    background: rgba(17, 56, 143, 0.5);
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1d5fd6;
+    font-size: 11px;
+    color: #6bb5ff;
+  }
+
+  .window-dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+  .dot.red { background: #ff5f56; }
+  .dot.yellow { background: #ffbd2e; }
+  .dot.green { background: #27c93f; }
+
+  .code-body {
+    padding: 10px 12px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    flex: 1;
+    color: #6bb5ff;
+  }
+
+  .code-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .code-line .kw { color: #388bff; font-weight: bold; }
+  .code-line .str { color: #b3e0ff; }
+  .code-line .num { color: #ffe066; }
+  .code-line .ok { color: #4ade80; }
+
+  .cursor {
+    display: inline-block;
+    width: 7px;
+    height: 12px;
+    background: #6bb5ff;
+    vertical-align: middle;
+    animation: blink 0.8s infinite;
+  }
+
+  @keyframes blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+
+  @media (max-width: 600px) {
+    .code-window {
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 145px;
+      width: 92vw;
     }
-    #canvas {
-      line-height: 1.05;
-      letter-spacing: 1px;
-      font-weight: bold;
-      white-space: pre;
-      text-align: center;
-      text-shadow: 0 0 8px rgba(255, 80, 160, 0.35);
-    }
-    .caption {
-      position: fixed;
-      bottom: 24px;
-      font-size: 13px;
-      color: rgba(255, 160, 205, 0.55);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      pointer-events: none;
-    }
-  </style>
+  }
+</style>
 </head>
 <body>
-  <pre id="canvas"></pre>
-  <div class="caption">ты самая красивая</div>
 
-  <script>
-    const WORD = "ты*самая*красивая*";
-    const canvasEl = document.getElementById("canvas");
+<canvas id="flowerCanvas" title="Нажмите, чтобы перезапустить"></canvas>
 
-    let WIDTH = 68;
-    let HEIGHT = 36;
+<div class="code-window">
+  <div class="window-header">
+    <div class="window-dots">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+    </div>
+    <span>flower_bloom.exe</span>
+  </div>
+  <div class="code-body" id="codeOutput"></div>
+</div>
 
-    function resize() {
-      const isMobile = window.innerWidth < 600;
-      WIDTH = isMobile ? 54 : 76;
-      HEIGHT = isMobile ? 34 : 40;
-      const fontSize = Math.min(
-        Math.floor((window.innerWidth * 0.94) / (WIDTH * 0.68)),
-        Math.floor((window.innerHeight * 0.82) / HEIGHT)
-      );
-      canvasEl.style.fontSize = Math.max(8, fontSize) + "px";
+<script>
+const canvas = document.getElementById('flowerCanvas');
+const ctx = canvas.getContext('2d');
+const codeOutput = document.getElementById('codeOutput');
+
+const width = 900;
+const height = 900;
+canvas.width = width;
+canvas.height = height;
+
+const chars = " .,:;+*?%S#@";
+const bluePalette = [
+  '#0a1d56',
+  '#11388f',
+  '#1d5fd6',
+  '#388bff',
+  '#6bb5ff',
+  '#b3e0ff'
+];
+
+let bloomProgress = 0;
+let time = 0;
+
+// Логика бегущего кода
+const codeSnippets = [
+  '<span class="kw">import</span> { BluePetal, Stem } <span class="kw">from</span> <span class="str">"nature.core"</span>;',
+  '<span class="kw">const</span> palette = [<span class="str">"#0a1d56"</span>, <span class="str">"#388bff"</span>, <span class="str">"#b3e0ff"</span>];',
+  '<span class="kw">init</span> bud_matrix(width: <span class="num">900</span>, height: <span class="num">900</span>);',
+  'generating stem_vectors... <span class="ok">[OK]</span>',
+  'attaching left_leaf(angle: <span class="num">-24.5°</span>)... <span class="ok">[OK]</span>',
+  'attaching right_leaf(angle: <span class="num">+24.5°</span>)... <span class="ok">[OK]</span>',
+  '<span class="kw">for</span> (<span class="kw">let</span> layer = <span class="num">0</span>; layer &lt; <span class="num">2</span>; layer++) { unfold(); }',
+  'calculating petal_veins(freq: <span class="num">18Hz</span>)...',
+  'rendering golden_stamen_core... <span class="ok">[DONE]</span>',
+  'applying wind_physics(sway: <span class="num">0.02rad</span>)...'
+];
+
+let codeLines = [];
+let snippetIndex = 0;
+let frameCounter = 0;
+
+function addCodeLine(htmlText) {
+  codeLines.push(htmlText);
+  if (codeLines.length > 9) {
+    codeLines.shift();
+  }
+  codeOutput.innerHTML = codeLines
+    .map((line, idx) => {
+      const cursor = idx === codeLines.length - 1 ? ' <span class="cursor"></span>' : '';
+      return `<div class="code-line">&gt; ${line}${cursor}</div>`;
+    })
+    .join('');
+}
+
+function updateRunningCode() {
+  frameCounter++;
+  if (frameCounter % 14 === 0) {
+    if (snippetIndex < codeSnippets.length) {
+      addCodeLine(codeSnippets[snippetIndex]);
+      snippetIndex++;
+    } else if (bloomProgress < 1) {
+      const pct = Math.min(100, Math.floor(bloomProgress * 100));
+      const r = (230 * bloomProgress).toFixed(1);
+      addCodeLine(`unfolding_bud: <span class="num">${pct}%</span> | radius: <span class="num">${r}px</span>`);
+    } else if (frameCounter % 42 === 0) {
+      const angle = (Math.sin(time) * 8).toFixed(2);
+      addCodeLine(`<span class="ok">status: BLOOMED</span> | wind_offset: <span class="num">${angle}px</span>`);
     }
-    window.addEventListener("resize", resize);
-    resize();
+  }
+}
 
-    function pinkColor(shade) {
-      const t = Math.max(0, Math.min(1, shade));
-      let r, g, b;
-      if (t < 0.5) {
-        const k = t * 2;
-        r = Math.round(60 + 185 * k);
-        g = Math.round(12 + 48 * k);
-        b = Math.round(40 + 105 * k);
-      } else {
-        const k = (t - 0.5) * 2;
-        r = Math.round(245 + 10 * k);
-        g = Math.round(60 + 180 * k);
-        b = Math.round(145 + 105 * k);
-      }
-      return `rgb(${r},${g},${b})`;
-    }
+function drawFlower() {
+  ctx.fillStyle = '#040814';
+  ctx.fillRect(0, 0, width, height);
 
-    function flowerPoint(u, v, bloom) {
-      const petals = 5.0;
-      const layer = Math.floor(v * 4.0);
-      const wave = Math.abs(Math.sin(petals * u * 0.5 + layer * 0.65));
-      
-      // Плавное раскрытие бутона (bloom от 0.15 до 1.0)
-      const spread = 0.25 + 0.75 * bloom;
-      const r = v * (0.72 + 0.38 * wave) * spread;
-      const cupHeight = 1.45 - 0.6 * bloom;
-      const cup = Math.pow(v, 1.55) * cupHeight - 0.16 * Math.sin(v * Math.PI * 3.0) * wave * bloom;
+  const stepX = 6;
+  const stepY = 8;
+  ctx.font = 'bold 8px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-      return [
-        r * Math.cos(u),
-        cup - 0.35,
-        r * Math.sin(u)
-      ];
-    }
+  if (bloomProgress < 1) {
+    bloomProgress += 0.004;
+  }
+  const ease = 1 - Math.pow(1 - Math.min(bloomProgress, 1), 3);
+  time += 0.02;
 
-    function transformAndNormal(u, v, yaw, pitch, bloom) {
-      const eps = 0.01;
-      const [x, y, z] = flowerPoint(u, v, bloom);
-      const [xu, yu, zu] = flowerPoint(u + eps, v, bloom);
-      const [xv, yv, zv] = flowerPoint(u, v + eps, bloom);
+  const cx = width / 2;
+  const cy = height * 0.40;
+  const sway = Math.sin(time) * 8 * ease;
 
-      const dux = xu - x, duy = yu - y, duz = zu - z;
-      const dvx = xv - x, dvy = yv - y, dvz = zv - z;
+  for (let y = 20; y < height - 20; y += stepY) {
+    for (let x = 20; x < width - 20; x += stepX) {
+      let intensity = 0;
+      let colorIndex = 0;
+      let isStemOrLeaf = false;
 
-      const nx = duy * dvz - duz * dvy;
-      const ny = duz * dvx - dux * dvz;
-      const nz = dux * dvy - duy * dvx;
+      // Стебель и листья
+      if (y > cy + 15) {
+        const stemProgress = (y - cy) / (height - cy);
+        const currentStemX = cx + sway * (1 - stemProgress * 0.7) + Math.sin(stemProgress * 3) * 12;
+        const distToStem = Math.abs(x - currentStemX);
 
-      const cy = Math.cos(yaw), sy = Math.sin(yaw);
-      const rx = x * cy - z * sy;
-      const rz = x * sy + z * cy;
-      const rnx = nx * cy - nz * sy;
-      const rnz = nx * sy + nz * cy;
+        if (distToStem < 7 && y < height - 40) {
+          intensity = 1 - (distToStem / 8);
+          isStemOrLeaf = true;
+        }
 
-      const cp = Math.cos(pitch), sp = Math.sin(pitch);
-      const ry = y * cp - rz * sp;
-      const rz2 = y * sp + rz * cp;
-      const rny = ny * cp - rnz * sp;
-      const rnz2 = ny * sp + rnz * cp;
+        const leaf1Y = cy + 145;
+        const dy1 = (y - leaf1Y) / 45;
+        const dx1 = (x - (currentStemX - 65)) / 75;
+        if (dx1 < 0.8 && Math.abs(dy1 + dx1 * 0.4) < 0.45 * (1 - Math.abs(dx1))) {
+          const leafDist = Math.abs(dy1 + dx1 * 0.4) / (0.45 * (1 - Math.abs(dx1)));
+          intensity = Math.max(intensity, (1 - leafDist) * 0.9);
+          isStemOrLeaf = true;
+        }
 
-      const len = Math.hypot(rnx, rny, rnz2) || 1;
-      return {
-        p: [rx, ry, rz2],
-        n: [rnx / len, rny / len, rnz2 / len]
-      };
-    }
-
-    let userYaw = 0;
-    let userPitch = 0.72;
-    let dragging = false;
-    let lastX = 0, lastY = 0;
-
-    window.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      lastX = e.clientX;
-      lastY = e.clientY;
-    });
-    window.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
-      userYaw += (e.clientX - lastX) * 0.01;
-      userPitch = Math.max(-0.4, Math.min(1.4, userPitch + (e.clientY - lastY) * 0.008));
-      lastX = e.clientX;
-      lastY = e.clientY;
-    });
-    window.addEventListener("pointerup", () => dragging = false);
-
-    const startTime = performance.now();
-    const lx = 0.55, ly = -0.65, lz = -0.52;
-
-    function render(now) {
-      const elapsed = (now - startTime) * 0.001;
-      const rawBloom = Math.min(1, elapsed / 3.5);
-      const bloom = 1 - Math.pow(1 - rawBloom, 3);
-
-      if (!dragging) userYaw += 0.014;
-
-      const zbuf = new Float32Array(WIDTH * HEIGHT).fill(1e9);
-      const cbuf = new Array(WIDTH * HEIGHT).fill(" ");
-      const colbuf = new Array(WIDTH * HEIGHT).fill("");
-
-      const uSteps = 140;
-      const vSteps = 68;
-
-      for (let iv = 1; iv < vSteps; iv++) {
-        const v = iv / vSteps;
-        for (let iu = 0; iu < uSteps; iu++) {
-          const u = (iu / uSteps) * Math.PI * 2;
-          const { p: [x, y, z], n: [nx, ny, nz] } = transformAndNormal(u, v, userYaw, userPitch, bloom);
-
-          const dist = 2.55 + z;
-          if (dist <= 0.1) continue;
-
-          const px = Math.floor(WIDTH / 2 + (x / dist) * WIDTH * 0.72);
-          const py = Math.floor(HEIGHT / 2 + (y / dist) * HEIGHT * 0.78);
-
-          if (px >= 0 && px < WIDTH && py >= 0 && py < HEIGHT) {
-            const idx = py * WIDTH + px;
-            if (dist < zbuf[idx]) {
-              zbuf[idx] = dist;
-              const light = nx * lx + ny * ly + nz * lz;
-              const shade = 0.25 + 0.75 * Math.max(0, light);
-              cbuf[idx] = WORD[(px + py * 3) % WORD.length];
-              colbuf[idx] = pinkColor(shade);
-            }
-          }
+        const leaf2Y = cy + 220;
+        const dy2 = (y - leaf2Y) / 45;
+        const dx2 = (x - (currentStemX + 65)) / 75;
+        if (dx2 > -0.8 && Math.abs(dy2 - dx2 * 0.4) < 0.45 * (1 - Math.abs(dx2))) {
+          const leafDist = Math.abs(dy2 - dx2 * 0.4) / (0.45 * (1 - Math.abs(dx2)));
+          intensity = Math.max(intensity, (1 - leafDist) * 0.9);
+          isStemOrLeaf = true;
         }
       }
 
-      let html = "";
-      for (let y = 0; y < HEIGHT; y++) {
-        let lastColor = "";
-        for (let x = 0; x < WIDTH; x++) {
-          const idx = y * WIDTH + x;
-          const ch = cbuf[idx];
-          if (ch === " ") {
-            if (lastColor) { html += "</span>"; lastColor = ""; }
-            html += " ";
-          } else {
-            const col = colbuf[idx];
-            if (col !== lastColor) {
-              if (lastColor) html += "</span>";
-              html += `<span style="color:${col}">`;
-              lastColor = col;
-            }
-            html += ch;
-          }
-        }
-        if (lastColor) html += "</span>";
-        html += "\n";
+      // Бутон и лепестки
+      const fx = x - (cx + sway);
+      const fy = y - cy;
+
+      const budWidthScale = 0.28 + 0.72 * ease;
+      const budHeightScale = 1.25 - 0.25 * ease;
+
+      const nx = fx / budWidthScale;
+      const ny = fy / budHeightScale;
+
+      const dist = Math.sqrt(nx * nx + ny * ny);
+      const angle = Math.atan2(ny, nx);
+
+      const maxRadiusOuter = 225 * (0.45 + 0.55 * ease);
+      const petalWaveOuter = Math.abs(Math.cos(angle * 3 + Math.sin(time * 0.5) * 0.1));
+      const petalShapeOuter = maxRadiusOuter * (0.45 + 0.55 * Math.pow(petalWaveOuter, 0.75));
+      const budMask = ny > 0 ? 1 : (1 - (1 - ease) * 0.2);
+
+      if (dist < petalShapeOuter * budMask) {
+        const edgeRatio = dist / (petalShapeOuter * budMask);
+        const veins = Math.sin(angle * 18) * 0.08;
+        intensity = Math.max(intensity, (0.4 + edgeRatio * 0.6 + veins));
+        colorIndex = Math.min(bluePalette.length - 1, Math.floor(edgeRatio * bluePalette.length));
+        isStemOrLeaf = false;
       }
 
-      canvasEl.innerHTML = html;
-      requestAnimationFrame(render);
-    }
+      const maxRadiusInner = 150 * (0.3 + 0.7 * ease);
+      const petalWaveInner = Math.abs(Math.cos((angle + Math.PI / 6) * 3));
+      const petalShapeInner = maxRadiusInner * (0.4 + 0.6 * Math.pow(petalWaveInner, 0.8));
 
-    requestAnimationFrame(render);
-  </script>
+      if (dist < petalShapeInner) {
+        const edgeRatio = dist / petalShapeInner;
+        intensity = Math.max(intensity, 0.55 + edgeRatio * 0.45);
+        colorIndex = Math.min(bluePalette.length - 1, Math.floor((0.3 + edgeRatio * 0.7) * bluePalette.length));
+        isStemOrLeaf = false;
+      }
+
+      const centerRadius = 36 * ease;
+      if (dist < centerRadius && ease > 0.2) {
+        const dotPattern = Math.sin(nx * 0.6) * Math.cos(ny * 0.6);
+        intensity = 0.7 + dotPattern * 0.3;
+        ctx.fillStyle = dotPattern > 0 ? '#ffe066' : '#ffaa00';
+        const charIdx = Math.min(chars.length - 1, Math.max(1, Math.floor(intensity * (chars.length - 1))));
+        ctx.fillText(chars[charIdx], x, y);
+        continue;
+      }
+
+      if (intensity > 0.12) {
+        const charIdx = Math.min(chars.length - 1, Math.floor(intensity * (chars.length - 1)));
+        const char = chars[charIdx];
+
+        if (isStemOrLeaf) {
+          ctx.fillStyle = intensity > 0.6 ? '#1f7a8c' : '#10455b';
+        } else {
+          ctx.fillStyle = bluePalette[colorIndex];
+        }
+
+        ctx.fillText(char, x, y);
+      }
+    }
+  }
+
+  updateRunningCode();
+  requestAnimationFrame(drawFlower);
+}
+
+// Перезапуск по клику
+canvas.addEventListener('click', () => {
+  bloomProgress = 0;
+  snippetIndex = 0;
+  codeLines = [];
+  addCodeLine('<span class="kw">restart</span> sequence initiated...');
+});
+
+addCodeLine('<span class="kw">booting</span> visual_engine...');
+drawFlower();
+</script>
 </body>
 </html>
