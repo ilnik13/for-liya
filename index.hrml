@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ты самая красивая ❤️</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #09060a;
+      color: #ff7ab8;
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #canvas {
+      line-height: 1.05;
+      letter-spacing: 1px;
+      font-weight: bold;
+      white-space: pre;
+      text-align: center;
+      text-shadow: 0 0 8px rgba(255, 80, 160, 0.35);
+    }
+    .caption {
+      position: fixed;
+      bottom: 24px;
+      font-size: 13px;
+      color: rgba(255, 160, 205, 0.55);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <pre id="canvas"></pre>
+  <div class="caption">ты самая красивая</div>
+
+  <script>
+    const WORD = "ты*самая*красивая*";
+    const canvasEl = document.getElementById("canvas");
+
+    let WIDTH = 68;
+    let HEIGHT = 36;
+
+    function resize() {
+      const isMobile = window.innerWidth < 600;
+      WIDTH = isMobile ? 54 : 76;
+      HEIGHT = isMobile ? 34 : 40;
+      const fontSize = Math.min(
+        Math.floor((window.innerWidth * 0.94) / (WIDTH * 0.68)),
+        Math.floor((window.innerHeight * 0.82) / HEIGHT)
+      );
+      canvasEl.style.fontSize = Math.max(8, fontSize) + "px";
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function pinkColor(shade) {
+      const t = Math.max(0, Math.min(1, shade));
+      let r, g, b;
+      if (t < 0.5) {
+        const k = t * 2;
+        r = Math.round(60 + 185 * k);
+        g = Math.round(12 + 48 * k);
+        b = Math.round(40 + 105 * k);
+      } else {
+        const k = (t - 0.5) * 2;
+        r = Math.round(245 + 10 * k);
+        g = Math.round(60 + 180 * k);
+        b = Math.round(145 + 105 * k);
+      }
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function flowerPoint(u, v, bloom) {
+      const petals = 5.0;
+      const layer = Math.floor(v * 4.0);
+      const wave = Math.abs(Math.sin(petals * u * 0.5 + layer * 0.65));
+      
+      // Плавное раскрытие бутона (bloom от 0.15 до 1.0)
+      const spread = 0.25 + 0.75 * bloom;
+      const r = v * (0.72 + 0.38 * wave) * spread;
+      const cupHeight = 1.45 - 0.6 * bloom;
+      const cup = Math.pow(v, 1.55) * cupHeight - 0.16 * Math.sin(v * Math.PI * 3.0) * wave * bloom;
+
+      return [
+        r * Math.cos(u),
+        cup - 0.35,
+        r * Math.sin(u)
+      ];
+    }
+
+    function transformAndNormal(u, v, yaw, pitch, bloom) {
+      const eps = 0.01;
+      const [x, y, z] = flowerPoint(u, v, bloom);
+      const [xu, yu, zu] = flowerPoint(u + eps, v, bloom);
+      const [xv, yv, zv] = flowerPoint(u, v + eps, bloom);
+
+      const dux = xu - x, duy = yu - y, duz = zu - z;
+      const dvx = xv - x, dvy = yv - y, dvz = zv - z;
+
+      const nx = duy * dvz - duz * dvy;
+      const ny = duz * dvx - dux * dvz;
+      const nz = dux * dvy - duy * dvx;
+
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const rx = x * cy - z * sy;
+      const rz = x * sy + z * cy;
+      const rnx = nx * cy - nz * sy;
+      const rnz = nx * sy + nz * cy;
+
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const ry = y * cp - rz * sp;
+      const rz2 = y * sp + rz * cp;
+      const rny = ny * cp - rnz * sp;
+      const rnz2 = ny * sp + rnz * cp;
+
+      const len = Math.hypot(rnx, rny, rnz2) || 1;
+      return {
+        p: [rx, ry, rz2],
+        n: [rnx / len, rny / len, rnz2 / len]
+      };
+    }
+
+    let userYaw = 0;
+    let userPitch = 0.72;
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+
+    window.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      userYaw += (e.clientX - lastX) * 0.01;
+      userPitch = Math.max(-0.4, Math.min(1.4, userPitch + (e.clientY - lastY) * 0.008));
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    window.addEventListener("pointerup", () => dragging = false);
+
+    const startTime = performance.now();
+    const lx = 0.55, ly = -0.65, lz = -0.52;
+
+    function render(now) {
+      const elapsed = (now - startTime) * 0.001;
+      const rawBloom = Math.min(1, elapsed / 3.5);
+      const bloom = 1 - Math.pow(1 - rawBloom, 3);
+
+      if (!dragging) userYaw += 0.014;
+
+      const zbuf = new Float32Array(WIDTH * HEIGHT).fill(1e9);
+      const cbuf = new Array(WIDTH * HEIGHT).fill(" ");
+      const colbuf = new Array(WIDTH * HEIGHT).fill("");
+
+      const uSteps = 140;
+      const vSteps = 68;
+
+      for (let iv = 1; iv < vSteps; iv++) {
+        const v = iv / vSteps;
+        for (let iu = 0; iu < uSteps; iu++) {
+          const u = (iu / uSteps) * Math.PI * 2;
+          const { p: [x, y, z], n: [nx, ny, nz] } = transformAndNormal(u, v, userYaw, userPitch, bloom);
+
+          const dist = 2.55 + z;
+          if (dist <= 0.1) continue;
+
+          const px = Math.floor(WIDTH / 2 + (x / dist) * WIDTH * 0.72);
+          const py = Math.floor(HEIGHT / 2 + (y / dist) * HEIGHT * 0.78);
+
+          if (px >= 0 && px < WIDTH && py >= 0 && py < HEIGHT) {
+            const idx = py * WIDTH + px;
+            if (dist < zbuf[idx]) {
+              zbuf[idx] = dist;
+              const light = nx * lx + ny * ly + nz * lz;
+              const shade = 0.25 + 0.75 * Math.max(0, light);
+              cbuf[idx] = WORD[(px + py * 3) % WORD.length];
+              colbuf[idx] = pinkColor(shade);
+            }
+          }
+        }
+      }
+
+      let html = "";
+      for (let y = 0; y < HEIGHT; y++) {
+        let lastColor = "";
+        for (let x = 0; x < WIDTH; x++) {
+          const idx = y * WIDTH + x;
+          const ch = cbuf[idx];
+          if (ch === " ") {
+            if (lastColor) { html += "</span>"; lastColor = ""; }
+            html += " ";
+          } else {
+            const col = colbuf[idx];
+            if (col !== lastColor) {
+              if (lastColor) html += "</span>";
+              html += `<span style="color:${col}">`;
+              lastColor = col;
+            }
+            html += ch;
+          }
+        }
+        if (lastColor) html += "</span>";
+        html += "\n";
+      }
+
+      canvasEl.innerHTML = html;
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
